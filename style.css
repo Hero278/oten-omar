@@ -1,0 +1,240 @@
+/* oten store — Zara-like editorial layout */
+
+.oten {
+  --ink: #0b0b0b;
+  --paper: #ffffff;
+  --sand: #f4f3f0;
+  --line: #e4e2de;
+  --muted: #8b8880;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif;
+  direction: rtl;
+  text-align: right;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.oten * { box-sizing: border-box; }
+.oten :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.oten img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.oten a { color: inherit; text-decoration: none; }
+.oten h1, .oten h2, .oten p { margin: 0; }
+.oten h1 { font-size: clamp(21px, 3.2vw, 38px); font-weight: 400; line-height: 1.25; letter-spacing: -0.01em; }
+.oten h2 { font-size: 12px; font-weight: 400; letter-spacing: 0.2em; }
+
+/* announcement */
+.oten-announce {
+  background: var(--sand);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 12px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #3b3b3b;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* header */
+.oten-hdr { background: var(--paper); border-bottom: 1px solid var(--line); }
+.oten-hdr-in {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 14px 16px 12px;
+}
+.oten-hamb { display: flex; flex-direction: column; gap: 5px; justify-self: start; padding: 4px 2px; }
+.oten-hamb span { display: block; width: 18px; height: 1px; background: var(--ink); }
+.oten-mark { justify-self: center; text-align: center; }
+.oten-mark-l { display: block; font-size: 19px; letter-spacing: 0.46em; text-indent: 0.46em; font-weight: 400; }
+.oten-mark-s { display: block; font-size: 8.5px; letter-spacing: 0.3em; color: var(--muted); margin-top: 3px; }
+.oten-bag { justify-self: end; font-size: 11px; letter-spacing: 0.14em; display: flex; align-items: center; gap: 6px; }
+.oten-bag em {
+  font-style: normal; font-size: 10px; background: var(--ink); color: #fff;
+  min-width: 17px; height: 17px; line-height: 17px; text-align: center; border-radius: 50%;
+}
+.oten-nav {
+  display: flex; gap: 22px; padding: 0 16px 12px;
+  font-size: 11px; letter-spacing: 0.14em; color: #2c2c2c;
+  overflow-x: auto; scrollbar-width: none;
+}
+.oten-nav::-webkit-scrollbar { display: none; }
+.oten-nav button { white-space: nowrap; }
+
+/* hero */
+.oten-hero { position: relative; background: var(--sand); }
+.oten-hero img { aspect-ratio: 4 / 5; }
+.oten-hero-txt {
+  position: absolute; inset: auto 0 0 0;
+  padding: 26px 20px 30px;
+  color: #fff;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.16) 52%, rgba(0, 0, 0, 0));
+}
+.oten-hero-txt h1 { margin: 8px 0 10px; max-width: 20ch; text-shadow: 0 1px 18px rgba(0,0,0,0.25); }
+.oten-hero-sub { font-size: 12.5px; line-height: 1.8; max-width: 34ch; opacity: 0.92; margin-bottom: 16px; }
+.oten-eyebrow { font-size: 10px; letter-spacing: 0.24em; opacity: 0.9; text-transform: uppercase; }
+
+/* buttons */
+.oten-btn {
+  display: inline-block; background: var(--ink); color: #fff; border: 1px solid var(--ink);
+  padding: 13px 26px; font-size: 12px; letter-spacing: 0.12em; text-align: center;
+}
+.oten-btn-light { background: #fff; color: var(--ink); border-color: #fff; }
+.oten a.oten-btn { color: #fff; }
+.oten a.oten-btn-light { color: var(--ink); }
+.oten a.oten-btn-ghost { color: var(--ink); }
+.oten-btn-ghost { background: none; color: var(--ink); border-color: var(--ink); }
+.oten-btn-full { display: block; width: 100%; }
+.oten-btn:disabled { opacity: 0.55; }
+
+/* sections */
+.oten-sec { padding: 30px 16px 8px; max-width: 1100px; margin: 0 auto; }
+.oten-sec-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 16px;
+}
+.oten-sec-head button { font-size: 11px; letter-spacing: 0.1em; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.oten-crumb { display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 18px; }
+.oten-crumb b { color: var(--ink); font-weight: 400; }
+.oten-page-title { font-size: 17px; letter-spacing: 0.02em; margin-bottom: 18px; }
+
+/* product grid */
+.oten-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 8px; }
+.oten-card { display: flex; flex-direction: column; gap: 6px; text-align: right; }
+.oten-card-img { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--sand); }
+.oten-card-img img { transition: transform 0.7s ease; }
+.oten-card:hover .oten-card-img img { transform: scale(1.03); }
+.oten-card-img em {
+  position: absolute; top: 8px; right: 8px; font-style: normal;
+  background: #fff; color: var(--ink); font-size: 9px; letter-spacing: 0.1em; padding: 4px 7px;
+}
+.oten-card-name { font-size: 11.5px; line-height: 1.6; }
+.oten-card-price { font-size: 11.5px; color: #333; }
+.oten-card-price s { color: var(--muted); margin-inline-start: 7px; font-size: 11px; }
+
+/* category tiles */
+.oten-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 34px auto 0; max-width: 1100px; }
+.oten-tile { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--sand); }
+.oten-tile img { transition: transform 0.7s ease; }
+.oten-tile:hover img { transform: scale(1.03); }
+.oten-tile span {
+  position: absolute; bottom: 16px; right: 16px; background: #fff; color: var(--ink);
+  padding: 10px 22px; font-size: 11px; letter-spacing: 0.18em;
+}
+
+/* editorial */
+.oten-editorial { display: grid; grid-template-columns: 1fr; gap: 20px; padding: 40px 16px; max-width: 1100px; margin: 0 auto; }
+.oten-editorial img { aspect-ratio: 4 / 5; }
+.oten-editorial h2 { font-size: 17px; letter-spacing: 0; margin: 10px 0 12px; }
+.oten-editorial p { font-size: 13px; line-height: 1.95; color: #3a3a3a; margin-bottom: 18px; }
+
+/* strip */
+.oten-strip { display: grid; grid-template-columns: 1fr; gap: 1px; background: var(--line); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 10px; }
+.oten-strip div { background: #fff; padding: 18px 14px; text-align: center; }
+.oten-strip b { display: block; font-size: 11.5px; font-weight: 400; letter-spacing: 0.1em; margin-bottom: 5px; }
+.oten-strip span { font-size: 11px; color: var(--muted); }
+
+/* product page */
+.oten-pdp { display: grid; grid-template-columns: 1fr; max-width: 1100px; margin: 0 auto; }
+.oten-pdp-img img { aspect-ratio: 3 / 4; }
+.oten-pdp-info { padding: 24px 18px 44px; display: flex; flex-direction: column; gap: 14px; max-width: 470px; }
+.oten-pdp-info h1 { font-size: 20px; }
+.oten-back { font-size: 11.5px; color: var(--muted); align-self: flex-start; letter-spacing: 0.06em; }
+.oten-price { font-size: 15px; }
+.oten-price span { font-size: 12px; color: var(--muted); }
+.oten-price s { color: var(--muted); font-size: 12px; margin-inline-start: 10px; }
+.oten-desc { font-size: 13px; line-height: 1.95; color: #3a3a3a; }
+.oten-label { font-size: 10.5px; letter-spacing: 0.18em; color: var(--muted); margin-bottom: 8px; }
+.oten-size-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.oten-size {
+  min-width: 42px; height: 40px; border: 1px solid var(--line); font-size: 12px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 10px;
+}
+.oten-size.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+.oten-pdp-notes { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.oten-pdp-notes p { font-size: 11.5px; line-height: 1.9; color: var(--muted); }
+.oten-pdp-notes b { display: block; color: var(--ink); font-weight: 400; font-size: 10.5px; letter-spacing: 0.14em; margin-bottom: 3px; }
+
+/* cart */
+.oten-cart { padding-bottom: 30px; }
+.oten-line { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 14px 0; }
+.oten-line img { width: 78px; height: 104px; flex: 0 0 auto; background: var(--sand); }
+.oten-line-mid { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.oten-line-name { font-size: 12.5px; }
+.oten-line-meta { font-size: 11px; color: var(--muted); }
+.oten-line-price { font-size: 12.5px; }
+.oten-qty { display: flex; align-items: center; border: 1px solid var(--line); }
+.oten-qty button { width: 30px; height: 30px; font-size: 15px; line-height: 1; }
+.oten-qty span { width: 28px; text-align: center; font-size: 12px; }
+.oten-sum { margin-top: 20px; max-width: 430px; margin-inline-start: auto; }
+.oten-sum > div { display: flex; justify-content: space-between; padding: 9px 0; font-size: 12.5px; border-bottom: 1px solid var(--line); }
+.oten-sum-total { border-bottom: 0 !important; padding-top: 12px !important; }
+.oten-sum-total b { font-size: 16px; }
+.oten-sum .oten-btn { margin-top: 16px; }
+.oten-fine { font-size: 11px; color: var(--muted); line-height: 1.8; margin-top: 10px; }
+
+/* checkout */
+.oten-checkout { padding-bottom: 40px; }
+.oten-checkout .oten-sum { margin-inline: auto; }
+.oten-form { max-width: 480px; margin: 0 auto; }
+.oten-form label { display: block; margin-bottom: 14px; }
+.oten-form label > span { display: block; font-size: 10.5px; letter-spacing: 0.14em; color: var(--muted); margin-bottom: 6px; }
+.oten-form input, .oten-form select, .oten-form textarea {
+  width: 100%; padding: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+  font-family: inherit; font-size: 13px; border-radius: 0; -webkit-appearance: none; appearance: none;
+}
+.oten-form textarea { min-height: 84px; resize: vertical; line-height: 1.7; }
+.oten-form input:focus, .oten-form select:focus, .oten-form textarea:focus { outline: 0; border-color: var(--ink); }
+.oten-pay { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 6px; }
+.oten-payopt { border: 1px solid var(--line); padding: 13px 14px; text-align: right; }
+.oten-payopt b { display: block; font-size: 12.5px; font-weight: 400; margin-bottom: 3px; }
+.oten-payopt small { font-size: 11px; color: var(--muted); line-height: 1.6; display: block; }
+.oten-payopt.on { border-color: var(--ink); }
+.oten-alert { background: #fdf1ef; border: 1px solid #e8c9c3; color: #8a2c1c; font-size: 12px; padding: 11px 13px; margin: 14px 0; max-width: 480px; }
+
+/* done */
+.oten-done-box { max-width: 430px; margin: 34px auto 20px; text-align: center; }
+.oten-check {
+  width: 52px; height: 52px; border: 1px solid var(--ink); border-radius: 50%;
+  margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+.oten-done-box h1 { font-size: 19px; margin-bottom: 12px; }
+.oten-done-box p { font-size: 12.5px; line-height: 1.9; color: #3a3a3a; margin-bottom: 10px; }
+.oten-ordernum b { letter-spacing: 0.08em; }
+.oten-done-box .oten-btn { margin-top: 12px; }
+
+/* info */
+.oten-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.oten-tabs button { padding: 11px 0; font-size: 11.5px; letter-spacing: 0.1em; color: var(--muted); border-bottom: 2px solid transparent; }
+.oten-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
+.oten-info-body { max-width: 620px; }
+.oten-info-body h2 { font-size: 15px; letter-spacing: 0; margin-bottom: 12px; }
+.oten-info-body p { font-size: 13px; line-height: 2; color: #3a3a3a; }
+
+/* footer */
+.oten-foot { border-top: 1px solid var(--line); margin-top: 40px; padding: 28px 16px 34px; background: #fff; }
+.oten-foot-grid { display: grid; grid-template-columns: 1fr; gap: 22px; max-width: 1100px; margin: 0 auto; }
+.oten-foot-title { font-size: 10.5px; letter-spacing: 0.2em; color: var(--muted); margin-bottom: 10px; }
+.oten-foot-grid button, .oten-foot-grid a { display: block; font-size: 12px; color: #2c2c2c; padding: 5px 0; text-align: right; }
+.oten-copy { max-width: 1100px; margin: 26px auto 0; font-size: 10.5px; letter-spacing: 0.1em; color: var(--muted); }
+.oten-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 50px 10px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+/* wide */
+@media (min-width: 760px) {
+  .oten-hero img { aspect-ratio: 16 / 9; }
+  .oten-hero-txt { padding: 40px 44px 46px; }
+  .oten-hero-sub { font-size: 13.5px; }
+  .oten-grid { grid-template-columns: repeat(4, 1fr); gap: 26px 14px; }
+  .oten-sec { padding: 42px 28px 10px; }
+  .oten-editorial { grid-template-columns: 1.05fr 1fr; gap: 46px; align-items: center; padding: 56px 28px; }
+  .oten-strip { grid-template-columns: repeat(3, 1fr); }
+  .oten-pdp { grid-template-columns: 1.05fr 0.95fr; gap: 0; align-items: start; }
+  .oten-pdp-info { padding: 10px 40px 60px; }
+  .oten-foot-grid { grid-template-columns: repeat(3, 1fr); }
+  .oten-hdr-in { padding: 16px 28px 14px; }
+  .oten-nav { padding: 0 28px 13px; gap: 28px; }
+  .oten-tiles { gap: 2px; }
+  .oten-tile { aspect-ratio: 4 / 5; }
+}

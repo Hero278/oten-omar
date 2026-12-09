@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة التحكم — OTEN</title>
+<style>
+  :root { --ink:#0b0b0b; --line:#e6e4e0; --sand:#f6f5f2; --muted:#8b8880; --ok:#0a7d43; --warn:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--sand); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+  header { background:#0b0b0b; color:#fff; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:5; }
+  header b { font-size:15px; letter-spacing:.18em; }
+  header span { font-size:12px; color:#b9b6b0; }
+  .wrap { max-width:920px; margin:0 auto; padding:14px 14px 60px; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; }
+  .tabs button { flex:1; padding:11px 6px; border:1px solid var(--line); background:#fff; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
+  .tabs button.on { background:#0b0b0b; color:#fff; border-color:#0b0b0b; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:10px; }
+  .row { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+  .num { font-size:12px; color:var(--muted); letter-spacing:.06em; }
+  .name { font-size:15px; font-weight:700; margin:2px 0 6px; }
+  .meta { font-size:13px; color:#444; line-height:1.7; }
+  .meta b { font-weight:600; }
+  .total { font-size:16px; font-weight:800; white-space:nowrap; }
+  .items { white-space:pre-line; font-size:13px; background:var(--sand); border-radius:8px; padding:9px 10px; margin:8px 0; }
+  .pill { display:inline-block; font-size:11px; padding:3px 9px; border-radius:20px; background:#eef6f1; color:var(--ok); }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 12px; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn.dark { background:#0b0b0b; color:#fff; border-color:#0b0b0b; }
+  .btn.danger { color:var(--warn); border-color:#f0d6d4; }
+  .btn.full { width:100%; }
+  input, select, textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:10px; font:inherit; font-size:14px; background:#fff; }
+  textarea { min-height:76px; resize:vertical; }
+  label { display:block; margin-bottom:9px; }
+  label span { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .thumbs { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
+  .thumbs button { width:52px; height:66px; border:2px solid var(--line); border-radius:8px; overflow:hidden; padding:0; background:#fff; cursor:pointer; }
+  .thumbs button.on { border-color:#0b0b0b; }
+  .thumbs img { width:100%; height:100%; object-fit:cover; display:block; }
+  .hint { font-size:12px; color:var(--muted); line-height:1.6; }
+  .toast { position:fixed; bottom:16px; right:50%; transform:translateX(50%); background:#0b0b0b; color:#fff; padding:11px 18px; border-radius:24px; font-size:13px; opacity:0; pointer-events:none; transition:.2s; }
+  .toast.on { opacity:1; }
+  .empty { text-align:center; color:var(--muted); padding:40px 10px; font-size:14px; }
+  .sw { display:flex; align-items:center; gap:8px; font-size:13px; }
+</style>
+</head>
+<body>
+<header><b>OTEN</b><span>لوحة التحكم</span> <button id="rot" style="border:1px solid #3a3a3a;background:#1a1a1a;color:#e8e6e1;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">تغيير المفتاح</button></header>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbzuLDY57Oq_kOi0HQeAtXautZ7lIqqvCabqeSjAh5I6GBQoRnMEWUa9SbnsNcDQKuV-iA/exec';
+var PHOTO_BASE = '';
+var KEY = new URLSearchParams(location.search).get('key') || localStorage.getItem('oten_key') || '';
+var S = { tab: 'orders', data: null, err: '', edit: null, photos: ['p1','p2','p3','p4','p5','p6','p7','p8'] };
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function money(n){return Number(n||0).toLocaleString('en-US');}
+function toast(t){var el=document.getElementById('toast');el.textContent=t;el.classList.add('on');setTimeout(function(){el.classList.remove('on');},1800);}
+
+function load(){
+  if(!KEY){ render(); return; }
+  localStorage.setItem('oten_key', KEY);
+  fetch(API + '?action=panel&key=' + encodeURIComponent(KEY))
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.ok){ S.err = 'الرابط مش صحيح'; S.data = null; }
+      else { S.err=''; S.data = d; if(d.photos) S.photos = d.photos; }
+      render();
+    })
+    .catch(function(){ S.err = 'مش قادر أوصل للبيانات. جرّب تحديث الصفحة.'; render(); });
+}
+
+function send(payload, done){
+  payload.key = KEY;
+  fetch(API, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(payload) })
+    .then(function(){ setTimeout(function(){ load(); if(done) done(); }, 1200); })
+    .catch(function(){ toast('مشكلة في الشبكة، جرّب تاني'); });
+}
+
+function keyGate(){
+  return '<div class="card"><p class="name">ادخل مفتاح اللوحة</p>' +
+    '<p class="hint">المفتاح موجود في آخر لينك اللوحة بعد <b>?key=</b>. لو مش معاك، اطلبه من صاحب المتجر.</p>' +
+    '<label><span>المفتاح</span><input id="keyin" value="' + esc(KEY) + '" dir="ltr"></label>' +
+    '<button class="btn dark full" id="keygo">دخول</button>' +
+    (S.err ? '<p class="hint" style="color:#b3261e;margin-top:10px">' + esc(S.err) + '</p>' : '') + '</div>';
+}
+
+function ordersView(){
+  var o = (S.data && S.data.orders) || [];
+  if(!o.length) return '<div class="empty">مفيش طلبات لسه.</div>';
+  return o.map(function(r){
+    return '<div class="card"><div class="row"><div><div class="num">' + esc(r.num) + ' · ' + esc(r.time) + '</div>' +
+      '<div class="name">' + esc(r.name) + '</div>' +
+      '<div class="meta"><b>موبايل:</b> <a href="tel:' + esc(r.phone) + '" dir="ltr">' + esc(r.phone) + '</a><br>' +
+      '<b>المحافظة:</b> ' + esc(r.gov) + '<br><b>العنوان:</b> ' + esc(r.addr) + '<br>' +
+      '<b>الدفع:</b> ' + esc(r.pay) + '</div></div>' +
+      '<div style="text-align:left"><div class="total">' + money(r.total) + ' ج.م</div><div class="pill">' + esc(r.status || 'جديد') + '</div></div></div>' +
+      '<div class="items">' + esc(r.items) + '</div>' +
+      '<div class="row"><a class="btn" href="https://wa.me/2' + esc(String(r.phone).replace(/^0/,'')) + '" target="_blank" rel="noreferrer">واتساب العميل</a>' +
+      '<button class="btn danger" data-del-order="' + esc(r.num) + '">حذف الطلب</button></div></div>';
+  }).join('');
+}
+
+function productsView(){
+  var ps = (S.data && S.data.products) || [];
+  if(S.edit){
+    var p = S.edit;
+    return '<div class="card"><div class="name">' + (p.isNew ? 'منتج جديد' : 'تعديل: ' + esc(p.name)) + '</div>' +
+      '<label><span>الاسم</span><input id="f_name" value="' + esc(p.name) + '"></label>' +
+      '<div class="grid2"><label><span>السعر (ج.م)</span><input id="f_price" value="' + esc(p.price) + '" inputmode="numeric"></label>' +
+      '<label><span>السعر قبل الخصم</span><input id="f_old" value="' + esc(p.old) + '" inputmode="numeric"></label></div>' +
+      '<div class="grid2"><label><span>القسم</span><select id="f_cat"><option value="women"' + (p.cat==='women'?' selected':'') + '>نساء</option><option value="men"' + (p.cat==='men'?' selected':'') + '>رجال</option></select></label>' +
+      '<label><span>تاج (جديد / الأكثر مبيعًا)</span><input id="f_tag" value="' + esc(p.tag) + '"></label></div>' +
+      '<label><span>المقاسات (بفاصلة)</span><input id="f_sizes" value="' + esc((p.sizes||[]).join(',')) + '" dir="ltr"></label>' +
+      '<label><span>الوصف</span><textarea id="f_desc">' + esc(p.desc) + '</textarea></label>' +
+      '<div class="thumbs">' + S.photos.map(function(ph){ return '<button data-photo="' + ph + '" class="' + (p.photo===ph?'on':'') + '"><img src="photos/' + ph + '.webp" alt="' + ph + '"></button>'; }).join('') + '</div>' +
+      '<label class="sw"><input type="checkbox" id="f_active" ' + (p.active === false ? '' : 'checked') + ' style="width:auto"> ظاهر في المتجر</label>' +
+      '<div class="row" style="margin-top:10px"><button class="btn dark" id="saveProd">حفظ المنتج</button><button class="btn" id="cancelProd">إلغاء</button></div></div>';
+  }
+  return '<div class="card"><div class="row"><div class="name">المنتجات والأسعار</div><button class="btn dark" id="newProd">+ منتج</button></div>' +
+    '<p class="hint">أي تعديل هنا بيظهر في المتجر على طول.</p></div>' +
+    ps.map(function(p, i){
+      return '<div class="card"><div class="row"><div style="display:flex;gap:10px"><img src="photos/' + esc(p.photo) + '.webp" style="width:52px;height:66px;object-fit:cover;border-radius:8px" alt="">' +
+        '<div><div class="name">' + esc(p.name) + '</div><div class="meta">' + money(p.price) + ' ج.م · ' + (p.cat==='men'?'رجال':'نساء') + (p.active===false?' · <span style="color:#b3261e">مخفي</span>':'') + '</div></div></div>' +
+        '<div style="text-align:left"><button class="btn" data-edit="' + i + '">تعديل</button></div></div></div>';
+    }).join('');
+}
+
+function contentView(){
+  var c = (S.data && S.data.content) || {};
+  var labels = { announce:'شريط أعلى المتجر', hero_eyebrow:'سطر فوق العنوان', hero_title:'عنوان الصفحة الرئيسية', hero_sub:'الوصف تحت العنوان', hero_cta:'زرار الصفحة الرئيسية', ship_fee:'سعر الشحن', free_ship_over:'شحن مجاني بعد', whatsapp:'رقم واتساب المتجر', shipping_text:'نص الشحن', returns_text:'نص الاستبدال', about_text:'نص عن أوتن', wallet_note:'ملاحظة المحفظة' };
+  return '<div class="card"><div class="name">الكلام والمحتوى</div><p class="hint">عدّل النصوص اللي بتظهر في المتجر.</p></div>' +
+    '<div class="card">' + Object.keys(labels).map(function(k){
+      var v = c[k] == null ? '' : c[k];
+      var long = v.length > 60;
+      return '<label><span>' + esc(labels[k]) + '</span>' + (long ? '<textarea data-c="' + k + '">' + esc(v) + '</textarea>' : '<input data-c="' + k + '" value="' + esc(v) + '">') + '</label>';
+    }).join('') + '<button class="btn dark full" id="saveContent">حفظ المحتوى</button></div>';
+}
+
+function render(){
+  var el = document.getElementById('app');
+  if(!KEY || (S.err && !S.data)){ el.innerHTML = keyGate(); bindKey(); return; }
+  if(!S.data){ el.innerHTML = '<div class="empty">بنحمّل البيانات…</div>'; return; }
+  var body = S.tab === 'orders' ? ordersView() : S.tab === 'products' ? productsView() : contentView();
+  if (S.newKey) {
+    body = '<div class="card" style="border-color:#0b0b0b"><div class="name">المفتاح اتغير ✓</div>' +
+      '<p class="hint">اللينك القديم بقى مش شغال. اللينك الجديد:</p>' +
+      '<p class="items" dir="ltr" style="word-break:break-all">' + esc(location.origin + location.pathname + '?key=' + S.newKey) + '</p>' +
+      '<button class="btn dark full" id="copyKey">انسخ اللينك الجديد</button></div>' + body;
+  }
+  el.innerHTML = '<div class="tabs"><button data-tab="orders" class="' + (S.tab==='orders'?'on':'') + '">الطلبات</button>' +
+    '<button data-tab="products" class="' + (S.tab==='products'?'on':'') + '">المنتجات والأسعار</button>' +
+    '<button data-tab="content" class="' + (S.tab==='content'?'on':'') + '">الكلام والمحتوى</button></div>' + body;
+  bind();
+}
+
+function bindRot(){
+  var b = document.getElementById('rot');
+  if(!b) return;
+  b.onclick = function(){
+    if(!confirm('تغيير المفتاح؟ اللينك القديم هيبقى مش شغال.')) return;
+    fetch(API + '?action=rotate&key=' + encodeURIComponent(KEY))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d || !d.ok){ toast('مش قادر أغير المفتاح'); return; }
+        KEY = d.key; localStorage.setItem('oten_key', KEY); S.newKey = d.key;
+        history.replaceState(null, '', location.pathname + '?key=' + KEY);
+        load();
+      })
+      .catch(function(){ toast('مشكلة في الشبكة'); });
+  };
+}
+
+function bindKey(){
+  var b = document.getElementById('keygo');
+  if(b) b.onclick = function(){ KEY = document.getElementById('keyin').value.trim(); load(); };
+}
+
+function bind(){
+  bindRot();
+  var ck = document.getElementById('copyKey');
+  if(ck) ck.onclick = function(){
+    var link = location.origin + location.pathname + '?key=' + S.newKey;
+    if(navigator.clipboard) navigator.clipboard.writeText(link);
+    toast('اتنسخ');
+  };
+  document.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick = function(){ S.tab = b.dataset.tab; S.edit = null; render(); }; });
+  document.querySelectorAll('[data-del-order]').forEach(function(b){ b.onclick = function(){ if(confirm('تحذف الطلب ' + b.dataset.delOrder + '؟')){ send({action:'deleteOrder', num:b.dataset.delOrder}, function(){ toast('اتحذف'); }); } }; });
+  document.querySelectorAll('[data-edit]').forEach(function(b){ b.onclick = function(){ S.edit = Object.assign({}, S.data.products[Number(b.dataset.edit)]); render(); }; });
+  document.querySelectorAll('[data-photo]').forEach(function(b){ b.onclick = function(){ S.edit.photo = b.dataset.photo; render(); }; });
+  var np = document.getElementById('newProd');
+  if(np) np.onclick = function(){ S.edit = { isNew:true, id:'n' + Date.now().toString(36), cat:'women', name:'', price:'', old:'', tag:'', desc:'', sizes:['S','M','L'], photo:'p1', active:true }; render(); };
+  var cp = document.getElementById('cancelProd');
+  if(cp) cp.onclick = function(){ S.edit = null; render(); };
+  var sp = document.getElementById('saveProd');
+  if(sp) sp.onclick = function(){
+    var e = S.edit;
+    var p = { id:e.id, cat:document.getElementById('f_cat').value, name:document.getElementById('f_name').value.trim(),
+      price:Number(document.getElementById('f_price').value)||0, old:Number(document.getElementById('f_old').value)||'',
+      tag:document.getElementById('f_tag').value.trim(), desc:document.getElementById('f_desc').value.trim(),
+      sizes:document.getElementById('f_sizes').value.split(',').map(function(x){return x.trim();}).filter(Boolean),
+      photo:e.photo, active:document.getElementById('f_active').checked, sort:0 };
+    if(!p.name){ toast('اكتب اسم المنتج'); return; }
+    S.edit = null; send({action:'saveProduct', product:p}, function(){ toast('اتحفظ'); });
+  };
+  var sc = document.getElementById('saveContent');
+  if(sc) sc.onclick = function(){
+    var c = {};
+    document.querySelectorAll('[data-c]').forEach(function(i){ c[i.dataset.c] = i.value; });
+    send({action:'saveContent', content:c}, function(){ toast('اتحفظ'); });
+  };
+}
+
+load();
+</script>
+</body>
+</html>
