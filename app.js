@@ -83,7 +83,7 @@ const discount = () => {
   return Math.max(0, Math.min(amt, subtotal()));
 };
 const net = () => Math.max(0, subtotal() - discount());
-const shipping = () => (subtotal() === 0 || (freeOver() > 0 && net() >= freeOver()) ? 0 : shipFee());
+const shipping = () => (subtotal() === 0 || (freeOver() > 0 && subtotal() >= freeOver()) ? 0 : shipFee());
 const total = () => net() + shipping();
 const count = () => S.cart.reduce((n, l) => n + l.qty, 0);
 const offPct = (p) => (p.old && Number(p.old) > Number(p.price) ? Math.round((1 - Number(p.price) / Number(p.old)) * 100) : 0);
