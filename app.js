@@ -44,7 +44,9 @@ const S = {
   orderNum: '',
   info: 'shipping',
   error: '',
-  sending: false
+  sending: false,
+  code: '',
+  codeMsg: ''
 };
 
 const money = (n) => Number(n).toLocaleString('en-US');
@@ -55,9 +57,36 @@ const lines = () => S.cart.map((l) => ({ ...l, product: S.products.find((p) => p
 const subtotal = () => lines().reduce((n, l) => n + l.product.price * l.qty, 0);
 const shipFee = () => Number(S.content.ship_fee || 60);
 const freeOver = () => Number(S.content.free_ship_over || 0);
-const shipping = () => (subtotal() === 0 || (freeOver() > 0 && subtotal() >= freeOver()) ? 0 : shipFee());
-const total = () => subtotal() + shipping();
+const codes = () => {
+  const out = {};
+  Object.keys(S.content || {}).forEach((k) => {
+    if (!/^code:/i.test(k)) return;
+    try {
+      const v = JSON.parse(S.content[k] || '{}');
+      if (v && v.on !== false) out[String(k).slice(5).trim().toUpperCase()] = v;
+    } catch (e) {}
+  });
+  return out;
+};
+const appliedCode = () => {
+  const c = codes()[String(S.code || '').trim().toUpperCase()];
+  if (!c || subtotal() === 0) return null;
+  const min = Number(c.min || 0);
+  if (min > 0 && subtotal() < min) return null;
+  return c;
+};
+const discount = () => {
+  const c = appliedCode();
+  if (!c) return 0;
+  const v = Number(c.v || 0);
+  const amt = c.t === 'fixed' ? v : Math.round((subtotal() * v) / 100);
+  return Math.max(0, Math.min(amt, subtotal()));
+};
+const net = () => Math.max(0, subtotal() - discount());
+const shipping = () => (subtotal() === 0 || (freeOver() > 0 && net() >= freeOver()) ? 0 : shipFee());
+const total = () => net() + shipping();
 const count = () => S.cart.reduce((n, l) => n + l.qty, 0);
+const offPct = (p) => (p.old && Number(p.old) > Number(p.price) ? Math.round((1 - Number(p.price) / Number(p.old)) * 100) : 0);
 
 function header() {
   return `
@@ -106,7 +135,7 @@ function footer() {
 
 function card(p) {
   return `<button class="oten-card" data-open="${p.id}">
-    <span class="oten-card-img"><img src="${photoOf(p)}" alt="${esc(p.name)}" loading="lazy">${p.tag ? '<em>' + esc(p.tag) + '</em>' : ''}</span>
+    <span class="oten-card-img"><img src="${photoOf(p)}" alt="${esc(p.name)}" loading="lazy">${p.tag ? '<em>' + esc(p.tag) + '</em>' : ''}${offPct(p) ? '<b class="oten-off">-' + offPct(p) + '%</b>' : ''}</span>
     <span class="oten-card-name">${esc(p.name)}</span>
     <span class="oten-card-price">${money(p.price)} ج.م${p.old && p.old > p.price ? '<s>' + money(p.old) + ' ج.م</s>' : ''}</span>
   </button>`;
@@ -227,8 +256,17 @@ function checkoutView() {
       </div>
     </div>
     ${S.error ? '<div class="oten-alert">' + esc(S.error) + '</div>' : ''}
+    <div class="oten-code">
+      <span class="oten-label">كود الخصم</span>
+      <div class="oten-code-row">
+        <input id="codeIn" value="${esc(S.code)}" placeholder="مثال: WELCOME10" dir="ltr" autocomplete="off">
+        <button class="oten-btn oten-btn-ghost" data-code="1">تطبيق</button>
+      </div>
+      ${S.codeMsg ? '<p class="oten-code-msg">' + esc(S.codeMsg) + '</p>' : ''}
+    </div>
     <div class="oten-sum">
       <div><span>المجموع</span><b>${money(subtotal())} ج.م</b></div>
+      ${discount() ? '<div class="oten-disc"><span>الخصم (' + esc(String(S.code).toUpperCase()) + ')</span><b>−' + money(discount()) + ' ج.م</b></div>' : ''}
       <div><span>الشحن</span><b>${shipping() === 0 ? 'مجاني' : money(shipping()) + ' ج.م'}</b></div>
       <div class="oten-sum-total"><span>الإجمالي</span><b>${money(total())} ج.م</b></div>
       <button class="oten-btn oten-btn-full" data-submit="1"${S.sending ? ' disabled' : ''}>${S.sending ? 'بنأكد الطلب…' : 'تأكيد الطلب'}</button>
@@ -313,23 +351,38 @@ function submitOrder() {
 
   const num = 'OT-' + Date.now().toString(36).toUpperCase().slice(-5);
   const items = lines().map((l) => `${l.product.name}${l.size ? ' — مقاس ' + l.size : ''} × ${l.qty}`).join('\n');
+  const codeLine = discount() ? `\nكود الخصم: ${String(S.code).toUpperCase()} (−${discount()} ج.م)` : '';
   const payload = {
     num, name, phone, gov: f.gov, addr: f.addr.trim(),
-    items: `${items}\nالشحن: ${shipping() === 0 ? 'مجاني' : shipping() + ' جنيه'}`,
+    items: `${items}${codeLine}\nالشحن: ${shipping() === 0 ? 'مجاني' : shipping() + ' جنيه'}`,
     total: String(total()),
     pay: f.pay === 'wallet' ? 'تحويل محفظة' : 'الدفع عند الاستلام'
   };
   S.sending = true;
   S.error = '';
   render();
-  const finish = () => { S.sending = false; S.orderNum = num; S.cart = []; S.view = 'done'; render(); };
+  const finish = () => { S.sending = false; S.orderNum = num; S.cart = []; S.code = ''; S.codeMsg = ''; S.view = 'done'; render(); };
   fetch(ORDER_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) })
     .then(finish).catch(finish);
 }
 
+function applyCode() {
+  const el = document.getElementById('codeIn');
+  const raw = String(el ? el.value : S.code || '').trim().toUpperCase();
+  S.code = raw;
+  if (!raw) { S.codeMsg = ''; render(); return; }
+  const c = codes()[raw];
+  if (!c) { S.codeMsg = 'الكود مش صحيح'; render(); return; }
+  const min = Number(c.min || 0);
+  if (min > 0 && subtotal() < min) { S.codeMsg = 'الكود شغال على طلبات من ' + money(min) + ' ج.م'; render(); return; }
+  S.codeMsg = c.t === 'fixed' ? 'اتطبق خصم ' + money(c.v) + ' ج.م' : 'اتطبق خصم ' + c.v + '%';
+  render();
+}
+
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-open],[data-add],[data-size],[data-qty],[data-pay],[data-submit],[data-info]');
+  const t = e.target.closest('[data-go],[data-open],[data-add],[data-size],[data-qty],[data-pay],[data-submit],[data-info],[data-code]');
   if (!t) return;
+  if (t.dataset.code) { applyCode(); return; }
   if (t.dataset.info && t.dataset.go === 'info') { S.info = t.dataset.info; go('info'); return; }
   if (t.dataset.info) { S.info = t.dataset.info; render(); return; }
   if (t.dataset.go) { go(t.dataset.go); return; }

@@ -56,6 +56,15 @@ var KEY = new URLSearchParams(location.search).get('key') || localStorage.getIte
 var S = { tab: 'orders', data: null, err: '', edit: null, photos: ['p1','p2','p3','p4','p5','p6','p7','p8'] };
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function waNum(p){
+  var d = String(p==null?'':p).replace(/[^0-9]/g,'');
+  if(!d) return '';
+  if(d.indexOf('00')===0) d = d.slice(2);
+  if(d.indexOf('20')===0 && d.length >= 12) return d;
+  if(d.charAt(0)==='0') return '20' + d.slice(1);
+  if(d.length===10) return '20' + d;
+  return d;
+}
 function money(n){return Number(n||0).toLocaleString('en-US');}
 function toast(t){var el=document.getElementById('toast');el.textContent=t;el.classList.add('on');setTimeout(function(){el.classList.remove('on');},1800);}
 
@@ -93,12 +102,12 @@ function ordersView(){
   return o.map(function(r){
     return '<div class="card"><div class="row"><div><div class="num">' + esc(r.num) + ' · ' + esc(r.time) + '</div>' +
       '<div class="name">' + esc(r.name) + '</div>' +
-      '<div class="meta"><b>موبايل:</b> <a href="tel:' + esc(r.phone) + '" dir="ltr">' + esc(r.phone) + '</a><br>' +
+      '<div class="meta"><b>موبايل:</b> <a href="tel:' + esc(waNum(r.phone) ? '+' + waNum(r.phone) : r.phone) + '" dir="ltr">' + esc(r.phone) + '</a><br>' +
       '<b>المحافظة:</b> ' + esc(r.gov) + '<br><b>العنوان:</b> ' + esc(r.addr) + '<br>' +
       '<b>الدفع:</b> ' + esc(r.pay) + '</div></div>' +
       '<div style="text-align:left"><div class="total">' + money(r.total) + ' ج.م</div><div class="pill">' + esc(r.status || 'جديد') + '</div></div></div>' +
       '<div class="items">' + esc(r.items) + '</div>' +
-      '<div class="row"><a class="btn" href="https://wa.me/2' + esc(String(r.phone).replace(/^0/,'')) + '" target="_blank" rel="noreferrer">واتساب العميل</a>' +
+      '<div class="row"><a class="btn" href="https://wa.me/' + esc(waNum(r.phone)) + '" target="_blank" rel="noreferrer">واتساب العميل</a>' +
       '<button class="btn danger" data-del-order="' + esc(r.num) + '">حذف الطلب</button></div></div>';
   }).join('');
 }
@@ -139,11 +148,46 @@ function contentView(){
     }).join('') + '<button class="btn dark full" id="saveContent">حفظ المحتوى</button></div>';
 }
 
+function parseCodes(c){
+  var out = [];
+  Object.keys(c||{}).forEach(function(k){
+    if(!/^code:/i.test(k)) return;
+    var raw = c[k];
+    if(raw==null || String(raw).trim()==='') return;
+    var v = {};
+    try { v = JSON.parse(raw) || {}; } catch(e) { v = {}; }
+    out.push({ code: k.slice(5).trim().toUpperCase(), t: v.t==='fixed'?'fixed':'percent', v: Number(v.v||0), min: Number(v.min||0), on: v.on!==false });
+  });
+  out.sort(function(a,b){ return a.code < b.code ? -1 : 1; });
+  return out;
+}
+
+function discountsView(){
+  var codes = parseCodes((S.data && S.data.content) || {});
+  if(S.codeEdit){
+    var e = S.codeEdit;
+    return '<div class="card"><div class="name">' + (e.isNew ? 'كود خصم جديد' : 'تعديل كود ' + esc(e.code)) + '</div>' +
+      '<label><span>الكود (حروف وأرقام إنجليزي)</span><input id="c_code" value="' + esc(e.code) + '" dir="ltr" placeholder="WELCOME10"></label>' +
+      '<div class="grid2"><label><span>نوع الخصم</span><select id="c_type"><option value="percent"' + (e.t==='percent'?' selected':'') + '>نسبة %</option><option value="fixed"' + (e.t==='fixed'?' selected':'') + '>مبلغ ثابت (ج.م)</option></select></label>' +
+      '<label><span>القيمة</span><input id="c_val" value="' + esc(e.v) + '" inputmode="numeric" dir="ltr"></label></div>' +
+      '<label><span>أقل قيمة للطلب (اختياري)</span><input id="c_min" value="' + esc(e.min) + '" inputmode="numeric" dir="ltr"></label>' +
+      '<label class="sw"><input type="checkbox" id="c_on" ' + (e.on ? 'checked' : '') + ' style="width:auto"> شغّال</label>' +
+      '<div class="row" style="margin-top:10px"><button class="btn dark" id="saveCode">حفظ الكود</button><button class="btn" id="cancelCode">إلغاء</button></div></div>';
+  }
+  return '<div class="card"><div class="row"><div class="name">أكواد الخصم</div><button class="btn dark" id="newCode">+ كود</button></div>' +
+    '<p class="hint">العميل بيكتب الكود في صفحة الطلب، والخصم بيتحسب على المجموع قبل الشحن.</p></div>' +
+    (codes.length ? codes.map(function(c){
+      return '<div class="card"><div class="row"><div><div class="name" dir="ltr" style="text-align:right">' + esc(c.code) + '</div>' +
+        '<div class="meta">' + (c.t==='fixed' ? money(c.v) + ' ج.م خصم' : c.v + '% خصم') + (c.min>0 ? ' · من ' + money(c.min) + ' ج.م' : '') + (c.on ? '' : ' · <span style="color:#b3261e">موقوف</span>') + '</div></div>' +
+        '<div style="text-align:left;display:flex;gap:6px"><button class="btn" data-editcode="' + esc(c.code) + '">تعديل</button><button class="btn danger" data-delcode="' + esc(c.code) + '">حذف</button></div></div></div>';
+    }).join('') : '<div class="empty">مفيش أكواد خصم لسة.</div>');
+}
+
 function render(){
   var el = document.getElementById('app');
   if(!KEY || (S.err && !S.data)){ el.innerHTML = keyGate(); bindKey(); return; }
   if(!S.data){ el.innerHTML = '<div class="empty">بنحمّل البيانات…</div>'; return; }
-  var body = S.tab === 'orders' ? ordersView() : S.tab === 'products' ? productsView() : contentView();
+  var body = S.tab === 'orders' ? ordersView() : S.tab === 'products' ? productsView() : S.tab === 'codes' ? discountsView() : contentView();
   if (S.newKey) {
     body = '<div class="card" style="border-color:#0b0b0b"><div class="name">المفتاح اتغير ✓</div>' +
       '<p class="hint">اللينك القديم بقى مش شغال. اللينك الجديد:</p>' +
@@ -152,7 +196,8 @@ function render(){
   }
   el.innerHTML = '<div class="tabs"><button data-tab="orders" class="' + (S.tab==='orders'?'on':'') + '">الطلبات</button>' +
     '<button data-tab="products" class="' + (S.tab==='products'?'on':'') + '">المنتجات والأسعار</button>' +
-    '<button data-tab="content" class="' + (S.tab==='content'?'on':'') + '">الكلام والمحتوى</button></div>' + body;
+    '<button data-tab="content" class="' + (S.tab==='content'?'on':'') + '">الكلام والمحتوى</button>' +
+    '<button data-tab="codes" class="' + (S.tab==='codes'?'on':'') + '">أكواد الخصم</button></div>' + body;
   bind();
 }
 
@@ -186,7 +231,39 @@ function bind(){
     if(navigator.clipboard) navigator.clipboard.writeText(link);
     toast('اتنسخ');
   };
-  document.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick = function(){ S.tab = b.dataset.tab; S.edit = null; render(); }; });
+  document.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick = function(){ S.tab = b.dataset.tab; S.edit = null; S.codeEdit = null; render(); }; });
+  var nc = document.getElementById('newCode');
+  if(nc) nc.onclick = function(){ S.codeEdit = { isNew:true, code:'', t:'percent', v:10, min:0, on:true }; render(); };
+  document.querySelectorAll('[data-editcode]').forEach(function(b){ b.onclick = function(){
+    var c = parseCodes((S.data && S.data.content) || {}).filter(function(x){ return x.code === b.dataset.editcode; })[0];
+    if(!c) return;
+    S.codeEdit = { isNew:false, orig:c.code, code:c.code, t:c.t, v:c.v, min:c.min, on:c.on };
+    render();
+  }; });
+  document.querySelectorAll('[data-delcode]').forEach(function(b){ b.onclick = function(){
+    if(!confirm('تحذف كود ' + b.dataset.delcode + '؟')) return;
+    var c = {}; c['code:' + b.dataset.delcode] = '';
+    send({action:'saveContent', content:c}, function(){ toast('اتحذف'); });
+  }; });
+  var cc = document.getElementById('cancelCode');
+  if(cc) cc.onclick = function(){ S.codeEdit = null; render(); };
+  var scd = document.getElementById('saveCode');
+  if(scd) scd.onclick = function(){
+    var e = S.codeEdit;
+    var code = String(document.getElementById('c_code').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');
+    if(code.length < 2){ toast('اكتب كود من حرفين على الأقل'); return; }
+    var t = document.getElementById('c_type').value;
+    var v = Number(document.getElementById('c_val').value) || 0;
+    var min = Number(document.getElementById('c_min').value) || 0;
+    var on = document.getElementById('c_on').checked;
+    if(v <= 0){ toast('اكتب قيمة الخصم'); return; }
+    if(t === 'percent' && v > 100){ toast('النسبة لازم تكون 100 أو أقل'); return; }
+    var c = {};
+    if(e && !e.isNew && e.orig && e.orig !== code) c['code:' + e.orig] = '';
+    c['code:' + code] = JSON.stringify({ t:t, v:v, min:min, on:on });
+    S.codeEdit = null;
+    send({action:'saveContent', content:c}, function(){ toast('اتحفظ'); });
+  };
   document.querySelectorAll('[data-del-order]').forEach(function(b){ b.onclick = function(){ if(confirm('تحذف الطلب ' + b.dataset.delOrder + '؟')){ send({action:'deleteOrder', num:b.dataset.delOrder}, function(){ toast('اتحذف'); }); } }; });
   document.querySelectorAll('[data-edit]').forEach(function(b){ b.onclick = function(){ S.edit = Object.assign({}, S.data.products[Number(b.dataset.edit)]); render(); }; });
   document.querySelectorAll('[data-photo]').forEach(function(b){ b.onclick = function(){ S.edit.photo = b.dataset.photo; render(); }; });
