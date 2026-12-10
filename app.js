@@ -1,5 +1,6 @@
 const CONFIG_URL = 'https://script.google.com/macros/s/AKfycbzuLDY57Oq_kOi0HQeAtXautZ7lIqqvCabqeSjAh5I6GBQoRnMEWUa9SbnsNcDQKuV-iA/exec?action=config';
 const ORDER_URL = 'https://script.google.com/macros/s/AKfycbzuLDY57Oq_kOi0HQeAtXautZ7lIqqvCabqeSjAh5I6GBQoRnMEWUa9SbnsNcDQKuV-iA/exec';
+const CODE_URL = ORDER_URL + '?action=code';
 
 const PHOTOS = {};
 ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'].forEach((k) => { PHOTOS[k] = 'photos/' + k + '.webp'; });
@@ -354,6 +355,9 @@ function submitOrder() {
   const codeLine = discount() ? `\nكود الخصم: ${String(S.code).toUpperCase()} (−${discount()} ج.م)` : '';
   const payload = {
     num, name, phone, gov: f.gov, addr: f.addr.trim(),
+    lines: S.cart.map((l) => ({ id: l.id, size: l.size, qty: l.qty })),
+    code: S.code ? String(S.code).toUpperCase() : '',
+    subtotal: subtotal(),
     items: `${items}${codeLine}\nالشحن: ${shipping() === 0 ? 'مجاني' : shipping() + ' جنيه'}`,
     total: String(total()),
     pay: f.pay === 'wallet' ? 'تحويل محفظة' : 'الدفع عند الاستلام'
@@ -371,12 +375,29 @@ function applyCode() {
   const raw = String(el ? el.value : S.code || '').trim().toUpperCase();
   S.code = raw;
   if (!raw) { S.codeMsg = ''; render(); return; }
-  const c = codes()[raw];
-  if (!c) { S.codeMsg = 'الكود مش صحيح'; render(); return; }
-  const min = Number(c.min || 0);
-  if (min > 0 && subtotal() < min) { S.codeMsg = 'الكود شغال على طلبات من ' + money(min) + ' ج.م'; render(); return; }
-  S.codeMsg = c.t === 'fixed' ? 'اتطبق خصم ' + money(c.v) + ' ج.م' : 'اتطبق خصم ' + c.v + '%';
+  const local = () => {
+    const c = codes()[raw];
+    if (!c) { S.codeMsg = 'الكود مش صحيح'; render(); return; }
+    const min = Number(c.min || 0);
+    if (min > 0 && subtotal() < min) { S.codeMsg = 'الكود شغال على طلبات من ' + money(min) + ' ج.م'; render(); return; }
+    S.codeMsg = c.t === 'fixed' ? 'اتطبق خصم ' + money(c.v) + ' ج.م' : 'اتطبق خصم ' + c.v + '%';
+    render();
+  };
+  S.codeMsg = 'بنتأكد من الكود…';
   render();
+  fetch(CODE_URL + '&code=' + encodeURIComponent(raw) + '&subtotal=' + subtotal())
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d || !d.ok) {
+        S.code = '';
+        S.codeMsg = d && d.error === 'min' ? 'الكود شغال على طلبات من ' + money(d.min) + ' ج.م' : 'الكود مش صحيح';
+        render();
+        return;
+      }
+      S.codeMsg = d.type === 'fixed' ? 'اتطبق خصم ' + money(d.value) + ' ج.م' : 'اتطبق خصم ' + d.value + '%';
+      render();
+    })
+    .catch(local);
 }
 
 document.addEventListener('click', (e) => {
