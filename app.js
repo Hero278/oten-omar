@@ -472,7 +472,8 @@ document.addEventListener('change', (e) => {
   S.form[f] = e.target.value;
 });
 
-fetch(CONFIG_URL)
+// Cache-buster: the catalog must always reflect the panel, never a cached copy.
+fetch(CONFIG_URL + '&t=' + Date.now())
   .then((r) => r.json())
   .then((d) => {
     if (!d || !d.ok) return;
