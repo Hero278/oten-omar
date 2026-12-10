@@ -53,7 +53,7 @@ const S = {
 
 const money = (n) => Number(n).toLocaleString('en-US');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const photoOf = (p) => PHOTOS[p.photo] || PHOTOS.p1;
+const photoOf = (p) => (/^https?:/i.test(String((p && p.photo) || '')) ? p.photo : (PHOTOS[p.photo] || PHOTOS.p1));
 const active = () => S.products.find((p) => p.id === S.activeId) || null;
 const lines = () => S.cart.map((l) => ({ ...l, product: S.products.find((p) => p.id === l.id) })).filter((l) => l.product);
 const subtotal = () => lines().reduce((n, l) => n + l.product.price * l.qty, 0);

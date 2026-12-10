@@ -43,6 +43,12 @@
   .toast.on { opacity:1; }
   .empty { text-align:center; color:var(--muted); padding:40px 10px; font-size:14px; }
   .sw { display:flex; align-items:center; gap:8px; font-size:13px; }
+  .photoBox { border:1px solid var(--line); border-radius:8px; padding:10px; margin:6px 0 12px; background:var(--sand); }
+  .photoBox .lbl { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .phRow { display:flex; gap:10px; align-items:flex-start; }
+  .phRow img { width:96px; height:124px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#fff; }
+  .phTools { flex:1; display:flex; flex-direction:column; gap:8px; }
+  .phTools input[type=file] { padding:8px; font-size:12px; background:#fff; }
 </style>
 </head>
 <body>
@@ -66,6 +72,26 @@ function waNum(p){
   return d;
 }
 function money(n){return Number(n||0).toLocaleString('en-US');}
+function photoSrc(ph){ var s = String(ph==null?'':ph); return /^https?:/i.test(s) ? s : 'photos/' + (s||'p1') + '.webp'; }
+// Shrinks a picked photo in the browser (max 1200px, JPEG) so uploads stay small.
+function shrinkPhoto(file){
+  return new Promise(function(res, rej){
+    var img = new Image();
+    var u = URL.createObjectURL(file);
+    img.onload = function(){
+      var max = 1200, w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+      var sc = Math.min(1, max / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * sc));
+      c.height = Math.max(1, Math.round(h * sc));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      res(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(u); rej(new Error('img')); };
+    img.src = u;
+  });
+}
 function toast(t){var el=document.getElementById('toast');el.textContent=t;el.classList.add('on');setTimeout(function(){el.classList.remove('on');},1800);}
 
 function load(){
@@ -124,16 +150,24 @@ function productsView(){
       '<label><span>تاج (جديد / الأكثر مبيعًا)</span><input id="f_tag" value="' + esc(p.tag) + '"></label></div>' +
       '<label><span>المقاسات (بفاصلة)</span><input id="f_sizes" value="' + esc((p.sizes||[]).join(',')) + '" dir="ltr"></label>' +
       '<label><span>الوصف</span><textarea id="f_desc">' + esc(p.desc) + '</textarea></label>' +
-      '<div class="thumbs">' + S.photos.map(function(ph){ return '<button data-photo="' + ph + '" class="' + (p.photo===ph?'on':'') + '"><img src="photos/' + ph + '.webp" alt="' + ph + '"></button>'; }).join('') + '</div>' +
+      '<div class="photoBox"><span class="lbl">صورة المنتج</span>' +
+        '<div class="phRow"><img id="photoPrev" src="' + esc(photoSrc(p.photo)) + '" alt="">' +
+          '<div class="phTools">' +
+            '<input type="file" id="f_photo_file" accept="image/*">' +
+            '<button class="btn dark" id="uploadPhoto">ارفع صورة</button>' +
+            '<span class="hint">أو اختار واحدة من الصور الجاهزة تحت. الصورة بتتصغّر تلقائيًا قبل الرفع.</span>' +
+          '</div></div>' +
+        '<div class="thumbs">' + S.photos.map(function(ph){ return '<button data-photo="' + ph + '" class="' + (p.photo===ph?'on':'') + '"><img src="photos/' + ph + '.webp" alt="' + ph + '"></button>'; }).join('') + '</div>' +
+      '</div>' +
       '<label class="sw"><input type="checkbox" id="f_active" ' + (p.active === false ? '' : 'checked') + ' style="width:auto"> ظاهر في المتجر</label>' +
       '<div class="row" style="margin-top:10px"><button class="btn dark" id="saveProd">حفظ المنتج</button><button class="btn" id="cancelProd">إلغاء</button></div></div>';
   }
   return '<div class="card"><div class="row"><div class="name">المنتجات والأسعار</div><button class="btn dark" id="newProd">+ منتج</button></div>' +
     '<p class="hint">أي تعديل هنا بيظهر في المتجر على طول.</p></div>' +
     ps.map(function(p, i){
-      return '<div class="card"><div class="row"><div style="display:flex;gap:10px"><img src="photos/' + esc(p.photo) + '.webp" style="width:52px;height:66px;object-fit:cover;border-radius:8px" alt="">' +
+      return '<div class="card"><div class="row"><div style="display:flex;gap:10px"><img src="' + esc(photoSrc(p.photo)) + '" style="width:52px;height:66px;object-fit:cover;border-radius:8px" alt="">' +
         '<div><div class="name">' + esc(p.name) + '</div><div class="meta">' + money(p.price) + ' ج.م · ' + (p.cat==='men'?'رجال':'نساء') + (p.active===false?' · <span style="color:#b3261e">مخفي</span>':'') + '</div></div></div>' +
-        '<div style="text-align:left"><button class="btn" data-edit="' + i + '">تعديل</button></div></div></div>';
+        '<div style="text-align:left;display:flex;gap:6px"><button class="btn" data-edit="' + i + '">تعديل</button><button class="btn danger" data-del-prod="' + esc(p.id) + '" data-del-name="' + esc(p.name) + '">حذف المنتج</button></div></div></div>';
     }).join('');
 }
 
@@ -272,16 +306,40 @@ function bind(){
   var cp = document.getElementById('cancelProd');
   if(cp) cp.onclick = function(){ S.edit = null; render(); };
   var sp = document.getElementById('saveProd');
-  if(sp) sp.onclick = function(){
+  function collectEdit(){
     var e = S.edit;
-    var p = { id:e.id, cat:document.getElementById('f_cat').value, name:document.getElementById('f_name').value.trim(),
+    return { id:e.id, cat:document.getElementById('f_cat').value, name:document.getElementById('f_name').value.trim(),
       price:Number(document.getElementById('f_price').value)||0, old:Number(document.getElementById('f_old').value)||'',
       tag:document.getElementById('f_tag').value.trim(), desc:document.getElementById('f_desc').value.trim(),
       sizes:document.getElementById('f_sizes').value.split(',').map(function(x){return x.trim();}).filter(Boolean),
       photo:e.photo, active:document.getElementById('f_active').checked, sort:0 };
+  }
+  if(sp) sp.onclick = function(){
+    var p = collectEdit();
     if(!p.name){ toast('اكتب اسم المنتج'); return; }
     S.edit = null; send({action:'saveProduct', product:p}, function(){ toast('اتحفظ'); });
   };
+  var up = document.getElementById('uploadPhoto');
+  if(up) up.onclick = function(){
+    var f = document.getElementById('f_photo_file');
+    if(!f || !f.files || !f.files[0]){ toast('اختار صورة الأول'); return; }
+    toast('بنرفع الصورة…');
+    shrinkPhoto(f.files[0]).then(function(b64){
+      return fetch(API, { method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify({ key:KEY, action:'uploadPhoto', mime:'image/jpeg', data:b64 }) })
+        .then(function(r){ return r.json(); });
+    }).then(function(d){
+      if(!d || !d.ok){ toast(d && d.error === 'big' ? 'الصورة كبيرة جدًا، جرّب صورة أصغر' : 'مش قادر أرفع الصورة، جرّب تاني'); return; }
+      S.edit.photo = d.url;
+      var p = collectEdit();
+      if(!p.name || !p.price){ render(); toast('الصورة اترفعت، كمّل الاسم والسعر واضغط حفظ'); return; }
+      S.edit = null;
+      send({action:'saveProduct', product:p}, function(){ toast('الصورة اتحفظت'); });
+    }).catch(function(){ toast('مشكلة في الرفع، جرّب تاني'); });
+  };
+  document.querySelectorAll('[data-del-prod]').forEach(function(b){ b.onclick = function(){
+    if(!confirm('تحذف المنتج "' + (b.dataset.delName || '') + '" من المتجر نهائيًا؟')) return;
+    send({action:'deleteProduct', id:b.dataset.delProd}, function(){ toast('المنتج اتحذف'); });
+  }; });
   var sc = document.getElementById('saveContent');
   if(sc) sc.onclick = function(){
     var c = {};
