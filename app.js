@@ -58,6 +58,12 @@ const lines = () => S.cart.map((l) => ({ ...l, product: S.products.find((p) => p
 const subtotal = () => lines().reduce((n, l) => n + l.product.price * l.qty, 0);
 const shipFee = () => Number(S.content.ship_fee || 60);
 const freeOver = () => Number(S.content.free_ship_over || 0);
+// Return window shown on the homepage strip and the checkout consent line follows
+// whatever the panel text says, so the store never contradicts itself.
+const retDays = () => {
+  const m = String(S.content.announce || '').match(/(\d+)\s*يوم/) || String(S.content.returns_text || '').match(/(\d+)\s*يوم/);
+  return m ? Number(m[1]) : 14;
+};
 const codes = () => {
   const out = {};
   Object.keys(S.content || {}).forEach((k) => {
@@ -174,7 +180,7 @@ function homeView() {
     <section class="oten-strip">
       <div><b>شحن لكل المحافظات</b><span>٢–٤ أيام عمل</span></div>
       <div><b>الدفع عند الاستلام</b><span>أو تحويل محفظة</span></div>
-      <div><b>استبدال 14 يوم</b><span>لو المقاس مش مظبوط</span></div>
+      <div><b>استبدال ${retDays()} يوم</b><span>لو المقاس مش مظبوط</span></div>
     </section>
   </main>`;
 }
@@ -271,7 +277,7 @@ function checkoutView() {
       <div><span>الشحن</span><b>${shipping() === 0 ? 'مجاني' : money(shipping()) + ' ج.م'}</b></div>
       <div class="oten-sum-total"><span>الإجمالي</span><b>${money(total())} ج.م</b></div>
       <button class="oten-btn oten-btn-full" data-submit="1"${S.sending ? ' disabled' : ''}>${S.sending ? 'بنأكد الطلب…' : 'تأكيد الطلب'}</button>
-      <p class="oten-fine">بالضغط على تأكيد الطلب أنت موافق على الشحن والاستبدال خلال 14 يوم.</p>
+      <p class="oten-fine">بالضغط على تأكيد الطلب أنت موافق على الشحن والاستبدال خلال ${retDays()} يوم.</p>
     </div>
   </main>`;
 }
