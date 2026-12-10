@@ -47,6 +47,7 @@ const S = {
   error: '',
   sending: false,
   code: '',
+  codeRule: null,
   codeMsg: ''
 };
 
@@ -76,6 +77,12 @@ const codes = () => {
   return out;
 };
 const appliedCode = () => {
+  const r = S.codeRule;
+  if (r) {
+    if (subtotal() === 0) return null;
+    if (Number(r.min || 0) > 0 && subtotal() < Number(r.min)) return null;
+    return { t: r.type, v: Number(r.value || 0), min: Number(r.min || 0) };
+  }
   const c = codes()[String(S.code || '').trim().toUpperCase()];
   if (!c || subtotal() === 0) return null;
   const min = Number(c.min || 0);
@@ -343,6 +350,7 @@ function addToCart(id, size) {
   const i = S.cart.findIndex((l) => l.id === id && l.size === s);
   if (i >= 0) S.cart[i].qty += 1;
   else S.cart.push({ id, size: s, qty: 1 });
+  syncCode();
   go('cart');
 }
 
@@ -371,7 +379,7 @@ function submitOrder() {
   S.sending = true;
   S.error = '';
   render();
-  const finish = () => { S.sending = false; S.orderNum = num; S.cart = []; S.code = ''; S.codeMsg = ''; S.view = 'done'; render(); };
+  const finish = () => { S.sending = false; S.orderNum = num; S.cart = []; S.code = ''; S.codeRule = null; S.codeMsg = ''; S.view = 'done'; render(); };
   fetch(ORDER_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) })
     .then(finish).catch(finish);
 }
@@ -380,12 +388,13 @@ function applyCode() {
   const el = document.getElementById('codeIn');
   const raw = String(el ? el.value : S.code || '').trim().toUpperCase();
   S.code = raw;
-  if (!raw) { S.codeMsg = ''; render(); return; }
+  if (!raw) { S.code = ''; S.codeRule = null; S.codeMsg = ''; render(); return; }
   const local = () => {
     const c = codes()[raw];
     if (!c) { S.codeMsg = 'الكود مش صحيح'; render(); return; }
     const min = Number(c.min || 0);
     if (min > 0 && subtotal() < min) { S.codeMsg = 'الكود شغال على طلبات من ' + money(min) + ' ج.م'; render(); return; }
+    S.codeRule = { code: raw, type: c.t === 'fixed' ? 'fixed' : 'percent', value: Number(c.v || 0), min };
     S.codeMsg = c.t === 'fixed' ? 'اتطبق خصم ' + money(c.v) + ' ج.م' : 'اتطبق خصم ' + c.v + '%';
     render();
   };
@@ -396,14 +405,38 @@ function applyCode() {
     .then((d) => {
       if (!d || !d.ok) {
         S.code = '';
+        S.codeRule = null;
         S.codeMsg = d && d.error === 'min' ? 'الكود شغال على طلبات من ' + money(d.min) + ' ج.م' : 'الكود مش صحيح';
         render();
         return;
       }
+      S.codeRule = { code: d.code || raw, type: d.type === 'fixed' ? 'fixed' : 'percent', value: Number(d.value || 0), min: Number(d.min || 0) };
       S.codeMsg = d.type === 'fixed' ? 'اتطبق خصم ' + money(d.value) + ' ج.م' : 'اتطبق خصم ' + d.value + '%';
       render();
     })
     .catch(local);
+}
+
+// Re-checks a code the customer already applied whenever the bag total changes, so the
+// discount on screen always comes from the same place the order total does.
+function applyServerCode(d, raw) {
+  if (!d || !d.ok) {
+    S.codeRule = null;
+    S.codeMsg = d && d.error === 'min' ? 'الكود شغال على طلبات من ' + money(d.min) + ' ج.م' : 'الكود مش صحيح';
+    return;
+  }
+  S.codeRule = { code: d.code || raw, type: d.type === 'fixed' ? 'fixed' : 'percent', value: Number(d.value || 0), min: Number(d.min || 0) };
+  S.codeMsg = d.type === 'fixed' ? 'اتطبق خصم ' + money(d.value) + ' ج.م' : 'اتطبق خصم ' + d.value + '%';
+}
+
+function syncCode() {
+  if (!S.code) return;
+  const raw = String(S.code).trim().toUpperCase();
+  if (subtotal() === 0) { S.codeRule = null; S.codeMsg = ''; return; }
+  fetch(CODE_URL + '&code=' + encodeURIComponent(raw) + '&subtotal=' + subtotal())
+    .then((r) => r.json())
+    .then((d) => { applyServerCode(d, raw); render(); })
+    .catch(() => {});
 }
 
 document.addEventListener('click', (e) => {
@@ -420,6 +453,7 @@ document.addEventListener('click', (e) => {
     const i = Number(t.dataset.qty);
     const next = S.cart[i].qty + Number(t.dataset.delta);
     if (next <= 0) S.cart.splice(i, 1); else S.cart[i].qty = next;
+    syncCode();
     render(); return;
   }
   if (t.dataset.pay) { S.form.pay = t.dataset.pay; render(); return; }
