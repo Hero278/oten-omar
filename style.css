@@ -26,9 +26,9 @@ s{text-decoration:line-through;color:var(--muted)}
 .oten-announce{background:var(--ink);color:var(--paper);font-size:10.5px;letter-spacing:.16em;text-align:center;padding:7px 12px}
 .oten-hdr{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
 .oten-hdr-in{max-width:1440px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 28px;height:62px;position:relative}
-.oten-mark{display:flex;align-items:baseline;gap:10px}
-.oten-mark-l{font-size:11px;letter-spacing:.42em;color:var(--muted)}
-.oten-mark-s{font-family:var(--serif);font-size:22px;letter-spacing:.02em}
+.oten-mark{display:flex;align-items:center}
+.oten-mark-img{display:block;height:34px;width:auto}
+.oten-foot-mark{display:block;height:28px;width:auto;margin-bottom:12px}
 .oten-bag{font-size:11.5px;letter-spacing:.14em;color:var(--muted)}
 .oten-bag em{font-style:normal;color:var(--ink);margin-inline-start:5px}
 .oten-hamb{display:none}
@@ -196,6 +196,7 @@ s{text-decoration:line-through;color:var(--muted)}
 /* ---------- small screens ---------- */
 @media (max-width:900px){
   .oten-hdr-in{padding:0 18px;height:56px}
+  .oten-mark-img{height:30px}
   .oten-nav{padding:0 18px 10px;gap:18px}
   .oten-hero{grid-template-columns:1fr;height:auto;min-height:0}
   .oten-hero>img{height:56vh}

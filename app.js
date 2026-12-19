@@ -124,7 +124,7 @@ function header() {
   <header class="oten-hdr">
     <div class="oten-hdr-in">
       <button class="oten-hamb" data-go="home" aria-label="القائمة"><span></span><span></span><span></span></button>
-      <button class="oten-mark" data-go="home" aria-label="Oten Omar — أوتن عمر"><span class="oten-mark-l">OTEN</span><span class="oten-mark-s">أوتن عمر</span></button>
+      <button class="oten-mark" data-go="home" aria-label="Oten Omar — أوتن عمر"><img class="oten-mark-img" src="brand/oten-wordmark.svg" alt="Oten Omar — أوتن عمر" width="115" height="34"></button>
       <button class="oten-bag" data-go="cart">الحقيبة${count() ? '<em>' + count() + '</em>' : ''}</button>
     </div>
     <nav class="oten-nav">
@@ -158,7 +158,7 @@ function footer() {
         <a href="https://wa.me/${esc(S.content.whatsapp)}" target="_blank" rel="noreferrer">واتساب</a>
       </div>
       <div>
-        <p class="oten-foot-title">Oten Omar</p>
+        <img class="oten-foot-mark" src="brand/oten-wordmark.svg" alt="Oten Omar — أوتن عمر" width="95" height="28">
         <button data-go="info" data-info="about">عن المتجر</button>
         <p class="oten-fine">أوتن عمر · القاهرة، مصر</p>
       </div>
