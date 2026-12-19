@@ -218,6 +218,7 @@ function productsView(){
       photosBox(p) +
       '<label><span>الوصف</span><textarea id="f_desc">' + esc(p.desc) + '</textarea></label>' +
       '<label class="sw"><input type="checkbox" id="f_active" ' + (p.active === false ? '' : 'checked') + ' style="width:auto"> ظاهر في المتجر</label>' +
+      '<label class="sw"><input type="checkbox" id="f_avail" ' + (p.available === false ? '' : 'checked') + ' style="width:auto"> متاح للبيع <span class="hint" style="display:inline">(لو شيلت العلامة، المنتج يفضل في المتجر مكتوب عليه "غير متاح" ومحدش يقدر يطلبه)</span></label>' +
       '<div class="row" style="margin-top:10px"><button class="btn dark" id="saveProd">حفظ المنتج</button><button class="btn" id="cancelProd">إلغاء</button></div></div>';
   }
   return '<div class="card"><div class="row"><div class="name">المنتجات والأسعار</div><button class="btn dark" id="newProd">+ منتج</button></div>' +
@@ -228,6 +229,7 @@ function productsView(){
         '<div><div class="name">' + esc(p.name) + '</div><div class="meta">' + money(p.price) + ' ج.م · ' + esc(catLabel(p.cat)) +
         (ph.length > 1 ? ' · ' + ph.length + ' صور' : '') +
         ((p.sizes && p.sizes.length) ? '' : ' · <span style="color:#b3261e">من غير مقاسات</span>') +
+        (p.available === false ? ' · <span style="color:#b3261e">غير متاح</span>' : '') +
         (p.active === false ? ' · <span style="color:#b3261e">مخفي</span>' : '') + '</div></div></div>' +
         '<div style="text-align:left;display:flex;gap:6px"><button class="btn" data-edit="' + i + '">تعديل</button><button class="btn danger" data-del-prod="' + esc(p.id) + '" data-del-name="' + esc(p.name) + '">حذف المنتج</button></div></div></div>';
     }).join('');
@@ -364,7 +366,7 @@ function bind(){
   function syncForm(){
     if(!S.edit) return;
     var g=function(id){var el=document.getElementById(id); return el?el.value:undefined;};
-    var n=g('f_name'), pr=g('f_price'), ol=g('f_old'), tg=g('f_tag'), ds=g('f_desc'), ct=g('f_cat'), ac=document.getElementById('f_active');
+    var n=g('f_name'), pr=g('f_price'), ol=g('f_old'), tg=g('f_tag'), ds=g('f_desc'), ct=g('f_cat'), ac=document.getElementById('f_active'), av=document.getElementById('f_avail');
     if(n!==undefined) S.edit.name=n;
     if(pr!==undefined) S.edit.price=pr;
     if(ol!==undefined) S.edit.old=ol;
@@ -372,13 +374,15 @@ function bind(){
     if(ds!==undefined) S.edit.desc=ds;
     if(ct!==undefined) S.edit.cat=ct;
     if(ac) S.edit.active=ac.checked;
+    if(av) S.edit.available=av.checked;
   }
   function collectEdit(){
     var e = S.edit;
     var ph = photosOf(e).slice(0,10);
     return { id:e.id, cat:e.cat, name:String(e.name||'').trim(), price:Number(e.price)||0, old:Number(e.old)||'',
       tag:String(e.tag||'').trim(), desc:String(e.desc||'').trim(), sizes:(e.sizes||[]).slice(),
-      photos:ph, front:e.front||'', back:e.back||'', photo:(e.front||ph[0]||'p1'), active:e.active !== false, sort:0 };
+      photos:ph, front:e.front||'', back:e.back||'', photo:(e.front||ph[0]||'p1'), active:e.active !== false,
+      available:e.available !== false, sort:0 };
   }
   document.querySelectorAll('[data-edit]').forEach(function(b){ b.onclick = function(){
     var p = Object.assign({}, S.data.products[Number(b.dataset.edit)]);
@@ -386,11 +390,12 @@ function bind(){
     p.front = p.front || p.photos[0] || '';
     p.back = p.back || '';
     p.sizes = (p.sizes || []).slice();
+    p.available = p.available !== false;
     S.edit = p; render();
   }; });
   var np = document.getElementById('newProd');
   if(np) np.onclick = function(){
-    S.edit = { isNew:true, id:'n' + Date.now().toString(36), cat:'women', name:'', price:'', old:'', tag:'', desc:'', sizes:[], photos:[], front:'', back:'', active:true };
+    S.edit = { isNew:true, id:'n' + Date.now().toString(36), cat:'women', name:'', price:'', old:'', tag:'', desc:'', sizes:[], photos:[], front:'', back:'', active:true, available:true };
     render();
   };
   var cp = document.getElementById('cancelProd');

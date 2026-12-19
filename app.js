@@ -121,12 +121,12 @@ function header() {
     </div>
     <nav class="oten-nav">
       <button data-go="new">وصل حديثًا</button>
-      <button data-go="women">نساء</button>
       <button data-go="men">رجال</button>
+      <button data-go="women">نساء</button>
       <button data-go="kids_boys">أطفال ولادي</button>
       <button data-go="kids_girls">أطفال بناتي</button>
-      <button data-go="info" data-info="shipping">الشحن والاستبدال</button>
-      <button data-go="info" data-info="about">عن أوتن</button>
+      <button data-go="hanger">الشماعة</button>
+      <button data-go="info" data-info="about">عن المتجر</button>
     </nav>
   </header>`;
 }
@@ -160,15 +160,22 @@ function footer() {
 }
 
 function card(p) {
-  return `<button class="oten-card" data-open="${p.id}">
-    <span class="oten-card-img"><img src="${photoOf(p)}" alt="${esc(p.name)}" loading="lazy">${p.tag ? '<em>' + esc(p.tag) + '</em>' : ''}${offPct(p) ? '<b class="oten-off">-' + offPct(p) + '%</b>' : ''}</span>
+  const off = p.available === false;
+  return `<button class="oten-card${off ? ' soldout' : ''}" data-open="${p.id}">
+    <span class="oten-card-img"><img src="${photoOf(p)}" alt="${esc(p.name)}" loading="lazy">${p.tag ? '<em>' + esc(p.tag) + '</em>' : ''}${off ? '<i class="oten-out">غير متاح</i>' : ''}${offPct(p) ? '<b class="oten-off">-' + offPct(p) + '%</b>' : ''}</span>
     <span class="oten-card-name">${esc(p.name)}</span>
     <span class="oten-card-price">${money(p.price)} ج.م${p.old && p.old > p.price ? '<s>' + money(p.old) + ' ج.م</s>' : ''}</span>
   </button>`;
 }
 
+const firstPhoto = (cat) => { const p = S.products.find((x) => x.cat === cat); return p ? photoOf(p) : PHOTOS.p1; };
+
 function homeView() {
-  const news = S.products.slice(0, 8);
+  const news = S.products.slice(0, 4);
+  const tile = (go, label, sub, img) => `<button class="oten-cat" data-go="${go}">
+      <img src="${img}" alt="${esc(label)}" loading="lazy">
+      <span class="oten-cat-txt"><b>${esc(label)}</b><em>${esc(sub)}</em></span>
+    </button>`;
   return `<main>
     <section class="oten-hero">
       <img src="${HERO}" alt="مجموعة أوتن">
@@ -179,15 +186,20 @@ function homeView() {
         <button class="oten-btn oten-btn-light" data-go="new">${esc(S.content.hero_cta)}</button>
       </div>
     </section>
+
+    ${hangerStrip()}
+
+    <section class="oten-sec oten-cats">
+      ${tile('men', 'رجال', 'المجموعة كاملة', firstPhoto('men'))}
+      ${tile('women', 'نساء', 'المجموعة كاملة', firstPhoto('women'))}
+      ${tile('kids_boys', 'أطفال', 'ولادي وبناتي', firstPhoto('kids_boys') || firstPhoto('kids_girls'))}
+    </section>
+
     <section class="oten-sec">
-      <div class="oten-sec-head"><h2>وصل حديثًا</h2><button data-go="new">الكل</button></div>
+      <div class="oten-sec-head"><h2>وصل حديثًا</h2><button data-go="new">شوف الكل</button></div>
       <div class="oten-grid">${news.map(card).join('')}</div>
     </section>
-    ${hangerStrip()}
-    <section class="oten-tiles">
-      <button class="oten-tile" data-go="women"><img src="${PHOTOS.p8}" alt="نساء"><span>نساء</span></button>
-      <button class="oten-tile" data-go="men"><img src="${PHOTOS.p6}" alt="رجال"><span>رجال</span></button>
-    </section>
+
     <section class="oten-editorial">
       <img src="${PHOTOS.p3}" alt="">
       <div>
@@ -197,6 +209,7 @@ function homeView() {
         <button class="oten-btn" data-go="info" data-info="about">اعرف أكتر</button>
       </div>
     </section>
+
     <section class="oten-strip">
       <div><b>شحن لكل المحافظات</b><span>٢–٤ أيام عمل</span></div>
       <div><b>الدفع عند الاستلام</b><span>أو تحويل محفظة</span></div>
@@ -205,12 +218,20 @@ function homeView() {
   </main>`;
 }
 
+const CAT_LINKS = [['new', 'وصل حديثًا'], ['men', 'رجال'], ['women', 'نساء'], ['kids_boys', 'أطفال ولادي'], ['kids_girls', 'أطفال بناتي']];
+
+// Every category is its own page: header, count, sibling links, then the pieces.
 function listView() {
   const title = S.view === 'new' ? 'وصل حديثًا' : catName(S.view);
-  const items = S.view === 'new' ? S.products.slice(0, 8) : S.products.filter((p) => p.cat === S.view);
-  return `<main class="oten-sec">
+  const items = S.view === 'new' ? S.products.slice(0, 12) : S.products.filter((p) => p.cat === S.view);
+  return `<main class="oten-sec oten-catpage">
     <div class="oten-crumb"><button data-go="home">الرئيسية</button><span>/</span><b>${title}</b></div>
-    <div class="oten-grid">${items.map(card).join('')}</div>
+    <header class="oten-cathead">
+      <h1>${title}</h1>
+      <p>${items.length} قطعة</p>
+    </header>
+    <nav class="oten-catnav">${CAT_LINKS.map(([g, label]) => `<button class="${S.view === g ? 'on' : ''}" data-go="${g}">${label}</button>`).join('')}</nav>
+    <div class="oten-grid oten-grid-4">${items.map(card).join('')}</div>
     ${items.length ? '' : '<p class="oten-empty">مفيش قطع في القسم ده دلوقتي.</p>'}
   </main>`;
 }
@@ -218,6 +239,7 @@ function listView() {
 function productView() {
   const p = active();
   if (!p) return listView();
+  const out = p.available === false;
   const imgs = photosOf(p);
   const gi = Math.max(0, Math.min(S.gi || 0, imgs.length - 1));
   const cover = imgs.length ? imgs[gi] : p.photo;
@@ -233,9 +255,11 @@ function productView() {
       <p class="oten-price">${money(p.price)} <span>ج.م</span>${p.old && p.old > p.price ? '<s>' + money(p.old) + ' ج.م</s>' : ''}</p>
       <p class="oten-desc">${esc(p.desc)}</p>
       ${p.sizes && p.sizes.length ? `<div class="oten-sizes"><p class="oten-label">المقاس</p><div class="oten-size-row">
-        ${p.sizes.map((s) => `<button class="oten-size${s === S.size ? ' on' : ''}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}
+        ${p.sizes.map((s) => `<button class="oten-size${s === S.size && !out ? ' on' : ''}" data-size="${esc(s)}"${out ? ' disabled' : ''}>${esc(s)}</button>`).join('')}
       </div></div>` : ''}
-      <button class="oten-btn oten-btn-full" data-add="${p.id}">أضف للحقيبة</button>
+      ${out
+        ? '<p class="oten-out-note">القطعة دي خلصت دلوقتي. كلمنا على واتساب لو عايز تعرف ميعاد نزولها تاني.</p><button class="oten-btn oten-btn-full" disabled>غير متاح</button>'
+        : `<button class="oten-btn oten-btn-full" data-add="${p.id}">أضف للحقيبة</button>`}
       <div class="oten-pdp-notes">
         <p><b>الشحن</b> ${esc(S.content.shipping_text)}</p>
         <p><b>الاستبدال</b> ${esc(S.content.returns_text)}</p>
@@ -246,25 +270,42 @@ function productView() {
 
 // The hanger: pieces hanging side by side, partly overlapping. A piece with a marked
 // back image flips front/back when tapped; a piece with one image opens its page.
+function hangItems(limit) {
+  const items = S.products.filter((p) => p.active !== false).slice(0, limit || 10);
+  return items.map((p, i) => {
+    const imgs = photosOf(p);
+    const front = p.front && imgs.indexOf(p.front) >= 0 ? p.front : imgs[0];
+    const flipped = !!(S.flip && S.flip[p.id]) && hasBack(p);
+    const shown = flipped ? p.back : front;
+    return `<button class="oten-hang${flipped ? ' flipped' : ''}${p.available === false ? ' out' : ''}" data-flip="${esc(p.id)}" style="--i:${i}" aria-label="${esc(p.name)}">
+      <span class="oten-hang-rail"></span>
+      <span class="oten-hang-hook"></span>
+      <span class="oten-hang-img"><img src="${imgOf(shown)}" alt="${esc(p.name)}" loading="lazy"></span>
+      <span class="oten-hang-name">${esc(p.name)}</span>
+      ${hasBack(p) ? '<span class="oten-hang-tag">' + (flipped ? 'الضهر' : 'الوش') + '</span>' : ''}
+      ${p.available === false ? '<span class="oten-hang-out">غير متاح</span>' : ''}
+    </button>`;
+  }).join('');
+}
+
 function hangerStrip() {
-  const items = S.products.filter((p) => p.active !== false).slice(0, 10);
-  if (!items.length) return '';
-  return `<section class="oten-hanger-sec">
-    <div class="oten-sec-head"><h2>على الشماعة</h2><span class="oten-hanger-hint">دوس على القطعة تشوف الوش والضهر</span></div>
-    <div class="oten-hanger">${items.map((p, i) => {
-      const imgs = photosOf(p);
-      const front = p.front && imgs.indexOf(p.front) >= 0 ? p.front : imgs[0];
-      const flipped = !!(S.flip && S.flip[p.id]) && hasBack(p);
-      const shown = flipped ? p.back : front;
-      return `<button class="oten-hang${flipped ? ' flipped' : ''}" data-flip="${esc(p.id)}" style="--i:${i}" aria-label="${esc(p.name)}">
-        <span class="oten-hang-rail"></span>
-        <span class="oten-hang-hook"></span>
-        <span class="oten-hang-img"><img src="${imgOf(shown)}" alt="${esc(p.name)}" loading="lazy"></span>
-        <span class="oten-hang-name">${esc(p.name)}</span>
-        ${hasBack(p) ? '<span class="oten-hang-tag">' + (flipped ? 'الضهر' : 'الوش') + '</span>' : ''}
-      </button>`;
-    }).join('')}</div>
+  if (!S.products.length) return '';
+  return `<section class="oten-hanger-sec oten-hanger-home">
+    <div class="oten-sec-head"><h2>الشماعة</h2><button data-go="hanger">شوف كل القطع</button></div>
+    <p class="oten-hanger-hint">دوس على أي قطعة تشوف وشها وضهرها</p>
+    <div class="oten-hanger">${hangItems(10)}</div>
   </section>`;
+}
+
+function hangerPage() {
+  return `<main class="oten-sec oten-catpage oten-hanger-page">
+    <div class="oten-crumb"><button data-go="home">الرئيسية</button><span>/</span><b>الشماعة</b></div>
+    <header class="oten-cathead">
+      <h1>الشماعة</h1>
+      <p>القطع كلها معلقة — دوس على أي واحدة تشوف الوش والضهر</p>
+    </header>
+    <div class="oten-hanger oten-hanger-lg">${hangItems(30)}</div>
+  </main>`;
 }
 
 function cartView() {
@@ -360,6 +401,7 @@ function infoView() {
 function render() {
   const body = S.view === 'home' ? homeView()
     : S.view === 'product' ? productView()
+    : S.view === 'hanger' ? hangerPage()
     : S.view === 'cart' ? cartView()
     : S.view === 'checkout' ? checkoutView()
     : S.view === 'done' ? doneView()
@@ -369,12 +411,48 @@ function render() {
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
+const ROUTES = { home: '#/', new: '#/c/new', women: '#/c/women', men: '#/c/men', kids_boys: '#/c/kids_boys', kids_girls: '#/c/kids_girls', hanger: '#/hanger', cart: '#/bag', checkout: '#/checkout', done: '#/done' };
+
+function hashFor(view) {
+  if (view === 'product') return '#/p/' + encodeURIComponent(S.activeId || '');
+  if (view === 'info') return '#/info/' + encodeURIComponent(S.info || 'shipping');
+  return ROUTES[view] || '#/';
+}
+
+// Real pages: each view has its own address, so the back button and a shared link both work.
 function go(view) {
   S.view = view;
   S.error = '';
   if (view !== 'product') S.activeId = null;
+  const h = hashFor(view);
+  if (location.hash !== h) history.pushState(null, '', h);
   render();
 }
+
+function applyRoute() {
+  const h = location.hash || '#/';
+  const pr = h.match(/^#\/p\/(.+)$/);
+  if (pr) {
+    const id = decodeURIComponent(pr[1]);
+    const p = S.products.find((x) => x.id === id);
+    S.view = 'product'; S.activeId = id; S.gi = 0;
+    if (p) S.size = p.sizes && p.sizes.length ? p.sizes[0] : '';
+    render();
+    return;
+  }
+  const inf = h.match(/^#\/info\/(.+)$/);
+  if (inf) { S.info = decodeURIComponent(inf[1]); S.view = 'info'; render(); return; }
+  const cat = h.match(/^#\/c\/(.+)$/);
+  if (cat) { S.view = decodeURIComponent(cat[1]); S.activeId = null; render(); return; }
+  if (h === '#/hanger') { S.view = 'hanger'; S.activeId = null; render(); return; }
+  if (h === '#/bag') { S.view = 'cart'; render(); return; }
+  if (h === '#/checkout') { S.view = 'checkout'; render(); return; }
+  if (h === '#/done') { S.view = 'done'; render(); return; }
+  S.view = 'home'; S.activeId = null; render();
+}
+
+window.addEventListener('popstate', applyRoute);
+window.addEventListener('hashchange', applyRoute);
 
 function openProduct(id) {
   const p = S.products.find((x) => x.id === id);
@@ -387,7 +465,7 @@ function openProduct(id) {
 
 function addToCart(id, size) {
   const p = S.products.find((x) => x.id === id);
-  if (!p) return;
+  if (!p || p.available === false) return;
   const s = size || (p.sizes.length ? p.sizes[0] : '');
   const i = S.cart.findIndex((l) => l.id === id && l.size === s);
   if (i >= 0) S.cart[i].qty += 1;
@@ -535,4 +613,4 @@ fetch(CONFIG_URL + '&t=' + Date.now())
   })
   .catch(() => {});
 
-render();
+if (location.hash && location.hash !== '#/') applyRoute(); else render();
