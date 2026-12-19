@@ -49,6 +49,23 @@
   .phRow img { width:96px; height:124px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#fff; }
   .phTools { flex:1; display:flex; flex-direction:column; gap:8px; }
   .phTools input[type=file] { padding:8px; font-size:12px; background:#fff; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 10px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:20px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+  .chip.on { background:#0b0b0b; color:#fff; border-color:#0b0b0b; }
+  .chip.on.warn { background:#b3261e; border-color:#b3261e; }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:8px; }
+  .gitem { position:relative; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; }
+  .gitem.front { border-color:#0a7d43; border-width:2px; }
+  .gitem.back { border-color:#0b0b0b; border-width:2px; }
+  .gitem img { width:100%; height:112px; object-fit:cover; display:block; }
+  .gtags { position:absolute; top:4px; right:4px; display:flex; gap:4px; }
+  .gtag { font-size:9.5px; background:#0a7d43; color:#fff; border-radius:10px; padding:2px 6px; }
+  .gtag.back { background:#0b0b0b; }
+  .gops { display:flex; flex-wrap:wrap; gap:3px; padding:4px; }
+  .gbtn { flex:1 1 auto; border:1px solid var(--line); background:#fff; border-radius:6px; font-size:10.5px; padding:5px 4px; cursor:pointer; }
+  .gbtn.on { background:#0b0b0b; color:#fff; border-color:#0b0b0b; }
+  .gbtn.del { color:#b3261e; border-color:#f0d6d4; flex:0 0 26px; }
+  .gbtn:disabled { opacity:.4; }
 </style>
 </head>
 <body>
@@ -59,7 +76,12 @@
 var API = 'https://script.google.com/macros/s/AKfycbzuLDY57Oq_kOi0HQeAtXautZ7lIqqvCabqeSjAh5I6GBQoRnMEWUa9SbnsNcDQKuV-iA/exec';
 var PHOTO_BASE = '';
 var KEY = new URLSearchParams(location.search).get('key') || localStorage.getItem('oten_key') || '';
-var S = { tab: 'orders', data: null, err: '', edit: null, photos: ['p1','p2','p3','p4','p5','p6','p7','p8'] };
+var S = { tab: 'orders', data: null, err: '', edit: null, photos: ['p1','p2','p3','p4','p5','p6','p7','p8'], sizes: null, cats: null };
+var STD_SIZES = ['XS','S','M','L','XL','2XL','3XL','4XL','5XL','6XL','One size'];
+var CATS = [['women','نساء'],['men','رجال'],['kids_boys','أطفال ولادي'],['kids_girls','أطفال بناتي']];
+function sizeList(){ return (S.data && S.data.sizes && S.data.sizes.length) ? S.data.sizes : STD_SIZES; }
+function catList(){ return (S.data && S.data.cats && S.data.cats.length) ? S.data.cats : CATS; }
+function catLabel(c){ var m = catList().filter(function(x){ return x[0] === c; })[0]; return m ? m[1] : (c || ''); }
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function waNum(p){
@@ -101,7 +123,7 @@ function load(){
     .then(function(r){ return r.json(); })
     .then(function(d){
       if(!d || !d.ok){ S.err = 'الرابط مش صحيح'; S.data = null; }
-      else { S.err=''; S.data = d; if(d.photos) S.photos = d.photos; }
+      else { S.err=''; S.data = d; if(d.photos) S.photos = d.photos; if(d.sizes) S.sizes = d.sizes; if(d.cats) S.cats = d.cats; }
       render();
     })
     .catch(function(){ S.err = 'مش قادر أوصل للبيانات. جرّب تحديث الصفحة.'; render(); });
@@ -138,6 +160,48 @@ function ordersView(){
   }).join('');
 }
 
+function photosOf(p){ return (p && p.photos && p.photos.length) ? p.photos : (p && p.photo ? [p.photo] : []); }
+
+function sizeChips(p){
+  var std = sizeList();
+  var chosen = (p.sizes || []).slice();
+  var extra = chosen.filter(function(x){ return std.indexOf(x) < 0; });
+  var html = '<div class="chips">' + std.map(function(x){
+    return '<button type="button" class="chip' + (chosen.indexOf(x) >= 0 ? ' on' : '') + '" data-size="' + esc(x) + '">' + esc(x) + '</button>';
+  }).join('') + '</div>';
+  if (extra.length) {
+    html += '<p class="hint" style="color:#b3261e">مقاسات مش من القايمة القياسية (دوس عليها تشيلها):</p><div class="chips">' +
+      extra.map(function(x){ return '<button type="button" class="chip on warn" data-size="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
+  }
+  return html;
+}
+
+function photosBox(p){
+  var ph = photosOf(p);
+  return '<div class="photoBox"><span class="lbl">صور المنتج (' + ph.length + '/10)</span>' +
+    (ph.length ? '<div class="gallery">' + ph.map(function(r, i){
+      var isF = p.front === r, isB = p.back === r;
+      return '<div class="gitem' + (isF ? ' front' : '') + (isB ? ' back' : '') + '">' +
+        '<img src="' + esc(photoSrc(r)) + '" alt="">' +
+        '<div class="gtags">' + (isF ? '<span class="gtag">أمامي</span>' : '') + (isB ? '<span class="gtag back">خلفي</span>' : '') + '</div>' +
+        '<div class="gops">' +
+          '<button type="button" class="gbtn" data-mv="' + i + '" data-dir="-1"' + (i === 0 ? ' disabled' : '') + '>→</button>' +
+          '<button type="button" class="gbtn" data-mv="' + i + '" data-dir="1"' + (i === ph.length - 1 ? ' disabled' : '') + '>←</button>' +
+          '<button type="button" class="gbtn' + (isF ? ' on' : '') + '" data-front="' + i + '">أمامي</button>' +
+          '<button type="button" class="gbtn' + (isB ? ' on' : '') + '" data-back="' + i + '">خلفي</button>' +
+          '<button type="button" class="gbtn del" data-rm="' + i + '">×</button>' +
+        '</div></div>';
+    }).join('') + '</div>' : '<p class="hint">مفيش صور لسه.</p>') +
+    '<div class="phRow" style="margin-top:9px"><div class="phTools">' +
+      '<input type="file" id="f_photos" accept="image/*" multiple' + (ph.length >= 10 ? ' disabled' : '') + '>' +
+      '<button class="btn dark" id="uploadPhotos"' + (ph.length >= 10 ? ' disabled' : '') + '>ارفع صور</button>' +
+      '<span class="hint">لحد 10 صور للمنتج. اللي عليها "أمامي" هي الغلاف، واللي عليها "خلفي" هي اللي تظهر لما تدوس على القطعة في الشماعة. الصور بتتصغّر تلقائيًا.</span>' +
+    '</div></div>' +
+    '<div class="thumbs" style="margin-top:9px">' + S.photos.map(function(k){
+      return '<button type="button" data-preset="' + k + '" class="' + (ph.indexOf(k) >= 0 ? 'on' : '') + '"><img src="photos/' + k + '.webp" alt=""></button>';
+    }).join('') + '</div><span class="hint">أو ضيف من الصور الجاهزة.</span></div>';
+}
+
 function productsView(){
   var ps = (S.data && S.data.products) || [];
   if(S.edit){
@@ -146,27 +210,25 @@ function productsView(){
       '<label><span>الاسم</span><input id="f_name" value="' + esc(p.name) + '"></label>' +
       '<div class="grid2"><label><span>السعر (ج.م)</span><input id="f_price" value="' + esc(p.price) + '" inputmode="numeric"></label>' +
       '<label><span>السعر قبل الخصم</span><input id="f_old" value="' + esc(p.old) + '" inputmode="numeric"></label></div>' +
-      '<div class="grid2"><label><span>القسم</span><select id="f_cat"><option value="women"' + (p.cat==='women'?' selected':'') + '>نساء</option><option value="men"' + (p.cat==='men'?' selected':'') + '>رجال</option></select></label>' +
+      '<div class="grid2"><label><span>القسم</span><select id="f_cat">' + catList().map(function(c){
+        return '<option value="' + esc(c[0]) + '"' + (p.cat === c[0] ? ' selected' : '') + '>' + esc(c[1]) + '</option>';
+      }).join('') + '</select></label>' +
       '<label><span>تاج (جديد / الأكثر مبيعًا)</span><input id="f_tag" value="' + esc(p.tag) + '"></label></div>' +
-      '<label><span>المقاسات (بفاصلة)</span><input id="f_sizes" value="' + esc((p.sizes||[]).join(',')) + '" dir="ltr"></label>' +
+      '<label><span>المقاسات</span></label>' + sizeChips(p) +
+      photosBox(p) +
       '<label><span>الوصف</span><textarea id="f_desc">' + esc(p.desc) + '</textarea></label>' +
-      '<div class="photoBox"><span class="lbl">صورة المنتج</span>' +
-        '<div class="phRow"><img id="photoPrev" src="' + esc(photoSrc(p.photo)) + '" alt="">' +
-          '<div class="phTools">' +
-            '<input type="file" id="f_photo_file" accept="image/*">' +
-            '<button class="btn dark" id="uploadPhoto">ارفع صورة</button>' +
-            '<span class="hint">أو اختار واحدة من الصور الجاهزة تحت. الصورة بتتصغّر تلقائيًا قبل الرفع.</span>' +
-          '</div></div>' +
-        '<div class="thumbs">' + S.photos.map(function(ph){ return '<button data-photo="' + ph + '" class="' + (p.photo===ph?'on':'') + '"><img src="photos/' + ph + '.webp" alt="' + ph + '"></button>'; }).join('') + '</div>' +
-      '</div>' +
       '<label class="sw"><input type="checkbox" id="f_active" ' + (p.active === false ? '' : 'checked') + ' style="width:auto"> ظاهر في المتجر</label>' +
       '<div class="row" style="margin-top:10px"><button class="btn dark" id="saveProd">حفظ المنتج</button><button class="btn" id="cancelProd">إلغاء</button></div></div>';
   }
   return '<div class="card"><div class="row"><div class="name">المنتجات والأسعار</div><button class="btn dark" id="newProd">+ منتج</button></div>' +
     '<p class="hint">أي تعديل هنا بيظهر في المتجر على طول.</p></div>' +
     ps.map(function(p, i){
+      var ph = photosOf(p);
       return '<div class="card"><div class="row"><div style="display:flex;gap:10px"><img src="' + esc(photoSrc(p.photo)) + '" style="width:52px;height:66px;object-fit:cover;border-radius:8px" alt="">' +
-        '<div><div class="name">' + esc(p.name) + '</div><div class="meta">' + money(p.price) + ' ج.م · ' + (p.cat==='men'?'رجال':'نساء') + (p.active===false?' · <span style="color:#b3261e">مخفي</span>':'') + '</div></div></div>' +
+        '<div><div class="name">' + esc(p.name) + '</div><div class="meta">' + money(p.price) + ' ج.م · ' + esc(catLabel(p.cat)) +
+        (ph.length > 1 ? ' · ' + ph.length + ' صور' : '') +
+        ((p.sizes && p.sizes.length) ? '' : ' · <span style="color:#b3261e">من غير مقاسات</span>') +
+        (p.active === false ? ' · <span style="color:#b3261e">مخفي</span>' : '') + '</div></div></div>' +
         '<div style="text-align:left;display:flex;gap:6px"><button class="btn" data-edit="' + i + '">تعديل</button><button class="btn danger" data-del-prod="' + esc(p.id) + '" data-del-name="' + esc(p.name) + '">حذف المنتج</button></div></div></div>';
     }).join('');
 }
@@ -299,42 +361,122 @@ function bind(){
     send({action:'saveContent', content:c}, function(){ toast('اتحفظ'); });
   };
   document.querySelectorAll('[data-del-order]').forEach(function(b){ b.onclick = function(){ if(confirm('تحذف الطلب ' + b.dataset.delOrder + '؟')){ send({action:'deleteOrder', num:b.dataset.delOrder}, function(){ toast('اتحذف'); }); } }; });
-  document.querySelectorAll('[data-edit]').forEach(function(b){ b.onclick = function(){ S.edit = Object.assign({}, S.data.products[Number(b.dataset.edit)]); render(); }; });
-  document.querySelectorAll('[data-photo]').forEach(function(b){ b.onclick = function(){ S.edit.photo = b.dataset.photo; render(); }; });
-  var np = document.getElementById('newProd');
-  if(np) np.onclick = function(){ S.edit = { isNew:true, id:'n' + Date.now().toString(36), cat:'women', name:'', price:'', old:'', tag:'', desc:'', sizes:['S','M','L'], photo:'p1', active:true }; render(); };
-  var cp = document.getElementById('cancelProd');
-  if(cp) cp.onclick = function(){ S.edit = null; render(); };
-  var sp = document.getElementById('saveProd');
+  function syncForm(){
+    if(!S.edit) return;
+    var g=function(id){var el=document.getElementById(id); return el?el.value:undefined;};
+    var n=g('f_name'), pr=g('f_price'), ol=g('f_old'), tg=g('f_tag'), ds=g('f_desc'), ct=g('f_cat'), ac=document.getElementById('f_active');
+    if(n!==undefined) S.edit.name=n;
+    if(pr!==undefined) S.edit.price=pr;
+    if(ol!==undefined) S.edit.old=ol;
+    if(tg!==undefined) S.edit.tag=tg;
+    if(ds!==undefined) S.edit.desc=ds;
+    if(ct!==undefined) S.edit.cat=ct;
+    if(ac) S.edit.active=ac.checked;
+  }
   function collectEdit(){
     var e = S.edit;
-    return { id:e.id, cat:document.getElementById('f_cat').value, name:document.getElementById('f_name').value.trim(),
-      price:Number(document.getElementById('f_price').value)||0, old:Number(document.getElementById('f_old').value)||'',
-      tag:document.getElementById('f_tag').value.trim(), desc:document.getElementById('f_desc').value.trim(),
-      sizes:document.getElementById('f_sizes').value.split(',').map(function(x){return x.trim();}).filter(Boolean),
-      photo:e.photo, active:document.getElementById('f_active').checked, sort:0 };
+    var ph = photosOf(e).slice(0,10);
+    return { id:e.id, cat:e.cat, name:String(e.name||'').trim(), price:Number(e.price)||0, old:Number(e.old)||'',
+      tag:String(e.tag||'').trim(), desc:String(e.desc||'').trim(), sizes:(e.sizes||[]).slice(),
+      photos:ph, front:e.front||'', back:e.back||'', photo:(e.front||ph[0]||'p1'), active:e.active !== false, sort:0 };
   }
+  document.querySelectorAll('[data-edit]').forEach(function(b){ b.onclick = function(){
+    var p = Object.assign({}, S.data.products[Number(b.dataset.edit)]);
+    p.photos = photosOf(p);
+    p.front = p.front || p.photos[0] || '';
+    p.back = p.back || '';
+    p.sizes = (p.sizes || []).slice();
+    S.edit = p; render();
+  }; });
+  var np = document.getElementById('newProd');
+  if(np) np.onclick = function(){
+    S.edit = { isNew:true, id:'n' + Date.now().toString(36), cat:'women', name:'', price:'', old:'', tag:'', desc:'', sizes:[], photos:[], front:'', back:'', active:true };
+    render();
+  };
+  var cp = document.getElementById('cancelProd');
+  if(cp) cp.onclick = function(){ S.edit = null; render(); };
+  document.querySelectorAll('[data-size]').forEach(function(b){ b.onclick = function(){
+    syncForm();
+    var x = b.dataset.size, i = S.edit.sizes.indexOf(x);
+    if(i >= 0) S.edit.sizes.splice(i,1); else S.edit.sizes.push(x);
+    var order = sizeList();
+    S.edit.sizes.sort(function(a,c){ var ia = order.indexOf(a), ic = order.indexOf(c); if(ia<0) ia=99; if(ic<0) ic=99; return ia-ic; });
+    render();
+  }; });
+  document.querySelectorAll('[data-preset]').forEach(function(b){ b.onclick = function(){
+    syncForm();
+    var k = b.dataset.preset, ph = photosOf(S.edit);
+    var i = ph.indexOf(k);
+    if(i >= 0) { ph.splice(i,1); if(S.edit.front===k) S.edit.front=''; if(S.edit.back===k) S.edit.back=''; }
+    else if(ph.length < 10) ph.push(k);
+    else { toast('الحد 10 صور'); return; }
+    S.edit.photos = ph; render();
+  }; });
+  document.querySelectorAll('[data-rm]').forEach(function(b){ b.onclick = function(){
+    syncForm();
+    var ph = photosOf(S.edit), i = Number(b.dataset.rm), gone = ph[i];
+    ph.splice(i,1);
+    if(S.edit.front === gone) S.edit.front = '';
+    if(S.edit.back === gone) S.edit.back = '';
+    S.edit.photos = ph; render();
+  }; });
+  document.querySelectorAll('[data-front]').forEach(function(b){ b.onclick = function(){
+    syncForm();
+    var ph = photosOf(S.edit), i = Number(b.dataset.front), r = ph[i];
+    S.edit.front = (S.edit.front === r) ? '' : r;
+    if(S.edit.back === S.edit.front) S.edit.back = '';
+    render();
+  }; });
+  document.querySelectorAll('[data-back]').forEach(function(b){ b.onclick = function(){
+    syncForm();
+    var ph = photosOf(S.edit), i = Number(b.dataset.back), r = ph[i];
+    S.edit.back = (S.edit.back === r) ? '' : r;
+    if(S.edit.front === S.edit.back) S.edit.front = '';
+    render();
+  }; });
+  document.querySelectorAll('[data-mv]').forEach(function(b){ b.onclick = function(){
+    syncForm();
+    var ph = photosOf(S.edit), i = Number(b.dataset.mv), j = i + Number(b.dataset.dir);
+    if(j < 0 || j >= ph.length) return;
+    var t = ph[i]; ph[i] = ph[j]; ph[j] = t;
+    S.edit.photos = ph; render();
+  }; });
+  var sp = document.getElementById('saveProd');
   if(sp) sp.onclick = function(){
+    syncForm();
     var p = collectEdit();
     if(!p.name){ toast('اكتب اسم المنتج'); return; }
     S.edit = null; send({action:'saveProduct', product:p}, function(){ toast('اتحفظ'); });
   };
-  var up = document.getElementById('uploadPhoto');
+  var up = document.getElementById('uploadPhotos');
   if(up) up.onclick = function(){
-    var f = document.getElementById('f_photo_file');
-    if(!f || !f.files || !f.files[0]){ toast('اختار صورة الأول'); return; }
-    toast('بنرفع الصورة…');
-    shrinkPhoto(f.files[0]).then(function(b64){
-      return fetch(API, { method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify({ key:KEY, action:'uploadPhoto', mime:'image/jpeg', data:b64 }) })
-        .then(function(r){ return r.json(); });
-    }).then(function(d){
-      if(!d || !d.ok){ toast(d && d.error === 'big' ? 'الصورة كبيرة جدًا، جرّب صورة أصغر' : 'مش قادر أرفع الصورة، جرّب تاني'); return; }
-      S.edit.photo = d.url;
-      var p = collectEdit();
-      if(!p.name || !p.price){ render(); toast('الصورة اترفعت، كمّل الاسم والسعر واضغط حفظ'); return; }
-      S.edit = null;
-      send({action:'saveProduct', product:p}, function(){ toast('الصورة اتحفظت'); });
-    }).catch(function(){ toast('مشكلة في الرفع، جرّب تاني'); });
+    var f = document.getElementById('f_photos');
+    if(!f || !f.files || !f.files.length){ toast('اختار صور الأول'); return; }
+    var files = Array.prototype.slice.call(f.files);
+    syncForm();
+    var room = 10 - photosOf(S.edit).length;
+    if(room <= 0){ toast('الحد 10 صور'); return; }
+    files = files.slice(0, room);
+    toast('بنرفع ' + files.length + ' صورة…');
+    var done = 0;
+    var step = function(){
+      if(done >= files.length){
+        var p = collectEdit();
+        if(!p.name || !p.price){ render(); toast('الصور اترفعت، كمّل الاسم والسعر واضغط حفظ'); return; }
+        S.edit = null;
+        send({action:'saveProduct', product:p}, function(){ toast('الصور اتحفظت'); });
+        return;
+      }
+      var file = files[done++];
+      shrinkPhoto(file).then(function(b64){
+        return fetch(API, { method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify({ key:KEY, action:'uploadPhoto', mime:'image/jpeg', data:b64 }) })
+          .then(function(r){ return r.json(); });
+      }).then(function(d){
+        if(d && d.ok && d.url){ S.edit.photos = photosOf(S.edit).concat([d.url]); }
+        step();
+      }).catch(function(){ toast('مشكلة في رفع صورة، جرّب تاني'); step(); });
+    };
+    step();
   };
   document.querySelectorAll('[data-del-prod]').forEach(function(b){ b.onclick = function(){
     if(!confirm('تحذف المنتج "' + (b.dataset.delName || '') + '" من المتجر نهائيًا؟')) return;

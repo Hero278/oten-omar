@@ -41,6 +41,8 @@ const S = {
   view: 'home',
   activeId: null,
   size: '',
+  gi: 0,
+  flip: {},
   form: { name: '', phone: '', gov: 'القاهرة', addr: '', pay: 'cod' },
   orderNum: '',
   info: 'shipping',
@@ -54,6 +56,12 @@ const S = {
 const money = (n) => Number(n).toLocaleString('en-US');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const photoOf = (p) => (/^https?:/i.test(String((p && p.photo) || '')) ? p.photo : (PHOTOS[p.photo] || PHOTOS.p1));
+// Any image reference: a full uploaded URL or one of the preset keys.
+const imgOf = (ref) => (/^https?:/i.test(String(ref || '')) ? ref : (PHOTOS[ref] || PHOTOS.p1));
+const CATS = { women: 'نساء', men: 'رجال', kids_boys: 'أطفال ولادي', kids_girls: 'أطفال بناتي' };
+const catName = (c) => CATS[c] || CATS.women;
+const photosOf = (p) => ((p && p.photos && p.photos.length ? p.photos : [p && p.photo]).filter(Boolean));
+const hasBack = (p) => !!(p && p.back && photosOf(p).indexOf(p.back) >= 0);
 const active = () => S.products.find((p) => p.id === S.activeId) || null;
 const lines = () => S.cart.map((l) => ({ ...l, product: S.products.find((p) => p.id === l.id) })).filter((l) => l.product);
 const subtotal = () => lines().reduce((n, l) => n + l.product.price * l.qty, 0);
@@ -115,6 +123,8 @@ function header() {
       <button data-go="new">وصل حديثًا</button>
       <button data-go="women">نساء</button>
       <button data-go="men">رجال</button>
+      <button data-go="kids_boys">أطفال ولادي</button>
+      <button data-go="kids_girls">أطفال بناتي</button>
       <button data-go="info" data-info="shipping">الشحن والاستبدال</button>
       <button data-go="info" data-info="about">عن أوتن</button>
     </nav>
@@ -130,6 +140,8 @@ function footer() {
         <button data-go="new">وصل حديثًا</button>
         <button data-go="women">نساء</button>
         <button data-go="men">رجال</button>
+        <button data-go="kids_boys">أطفال ولادي</button>
+        <button data-go="kids_girls">أطفال بناتي</button>
       </div>
       <div>
         <p class="oten-foot-title">المساعدة</p>
@@ -171,6 +183,7 @@ function homeView() {
       <div class="oten-sec-head"><h2>وصل حديثًا</h2><button data-go="new">الكل</button></div>
       <div class="oten-grid">${news.map(card).join('')}</div>
     </section>
+    ${hangerStrip()}
     <section class="oten-tiles">
       <button class="oten-tile" data-go="women"><img src="${PHOTOS.p8}" alt="نساء"><span>نساء</span></button>
       <button class="oten-tile" data-go="men"><img src="${PHOTOS.p6}" alt="رجال"><span>رجال</span></button>
@@ -193,9 +206,8 @@ function homeView() {
 }
 
 function listView() {
-  const rows = S.view === 'women' ? S.products.filter((p) => p.cat === 'women') : S.products.filter((p) => p.cat === 'men');
-  const items = S.view === 'new' ? S.products.slice(0, 8) : rows;
-  const title = S.view === 'new' ? 'وصل حديثًا' : S.view === 'women' ? 'نساء' : 'رجال';
+  const title = S.view === 'new' ? 'وصل حديثًا' : catName(S.view);
+  const items = S.view === 'new' ? S.products.slice(0, 8) : S.products.filter((p) => p.cat === S.view);
   return `<main class="oten-sec">
     <div class="oten-crumb"><button data-go="home">الرئيسية</button><span>/</span><b>${title}</b></div>
     <div class="oten-grid">${items.map(card).join('')}</div>
@@ -206,15 +218,21 @@ function listView() {
 function productView() {
   const p = active();
   if (!p) return listView();
+  const imgs = photosOf(p);
+  const gi = Math.max(0, Math.min(S.gi || 0, imgs.length - 1));
+  const cover = imgs.length ? imgs[gi] : p.photo;
   return `<main class="oten-pdp">
-    <div class="oten-pdp-img"><img src="${photoOf(p)}" alt="${esc(p.name)}"></div>
+    <div class="oten-pdp-media">
+      <div class="oten-pdp-img"><img src="${imgOf(cover)}" alt="${esc(p.name)}"></div>
+      ${imgs.length > 1 ? `<div class="oten-shots">${imgs.map((r, i) => `<button class="oten-shot${i === gi ? ' on' : ''}" data-shot="${i}" aria-label="صورة ${i + 1}"><img src="${imgOf(r)}" alt=""></button>`).join('')}</div>` : ''}
+    </div>
     <div class="oten-pdp-info">
-      <button class="oten-back" data-go="${p.cat}">→ رجوع</button>
+      <button class="oten-back" data-go="${esc(p.cat)}">→ رجوع</button>
       ${p.tag ? '<p class="oten-eyebrow">' + esc(p.tag) + '</p>' : ''}
       <h1>${esc(p.name)}</h1>
       <p class="oten-price">${money(p.price)} <span>ج.م</span>${p.old && p.old > p.price ? '<s>' + money(p.old) + ' ج.م</s>' : ''}</p>
       <p class="oten-desc">${esc(p.desc)}</p>
-      ${p.sizes.length ? `<div class="oten-sizes"><p class="oten-label">المقاس</p><div class="oten-size-row">
+      ${p.sizes && p.sizes.length ? `<div class="oten-sizes"><p class="oten-label">المقاس</p><div class="oten-size-row">
         ${p.sizes.map((s) => `<button class="oten-size${s === S.size ? ' on' : ''}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}
       </div></div>` : ''}
       <button class="oten-btn oten-btn-full" data-add="${p.id}">أضف للحقيبة</button>
@@ -224,6 +242,29 @@ function productView() {
       </div>
     </div>
   </main>`;
+}
+
+// The hanger: pieces hanging side by side, partly overlapping. A piece with a marked
+// back image flips front/back when tapped; a piece with one image opens its page.
+function hangerStrip() {
+  const items = S.products.filter((p) => p.active !== false).slice(0, 10);
+  if (!items.length) return '';
+  return `<section class="oten-hanger-sec">
+    <div class="oten-sec-head"><h2>على الشماعة</h2><span class="oten-hanger-hint">دوس على القطعة تشوف الوش والضهر</span></div>
+    <div class="oten-hanger">${items.map((p, i) => {
+      const imgs = photosOf(p);
+      const front = p.front && imgs.indexOf(p.front) >= 0 ? p.front : imgs[0];
+      const flipped = !!(S.flip && S.flip[p.id]) && hasBack(p);
+      const shown = flipped ? p.back : front;
+      return `<button class="oten-hang${flipped ? ' flipped' : ''}" data-flip="${esc(p.id)}" style="--i:${i}" aria-label="${esc(p.name)}">
+        <span class="oten-hang-rail"></span>
+        <span class="oten-hang-hook"></span>
+        <span class="oten-hang-img"><img src="${imgOf(shown)}" alt="${esc(p.name)}" loading="lazy"></span>
+        <span class="oten-hang-name">${esc(p.name)}</span>
+        ${hasBack(p) ? '<span class="oten-hang-tag">' + (flipped ? 'الضهر' : 'الوش') + '</span>' : ''}
+      </button>`;
+    }).join('')}</div>
+  </section>`;
 }
 
 function cartView() {
@@ -339,6 +380,7 @@ function openProduct(id) {
   const p = S.products.find((x) => x.id === id);
   if (!p) return;
   S.activeId = id;
+  S.gi = 0;
   S.size = p.sizes && p.sizes.length ? p.sizes[0] : '';
   go('product');
 }
@@ -440,12 +482,19 @@ function syncCode() {
 }
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-open],[data-add],[data-size],[data-qty],[data-pay],[data-submit],[data-info],[data-code]');
+  const t = e.target.closest('[data-go],[data-open],[data-add],[data-size],[data-qty],[data-pay],[data-submit],[data-info],[data-code],[data-shot],[data-flip]');
   if (!t) return;
   if (t.dataset.code) { applyCode(); return; }
   if (t.dataset.info && t.dataset.go === 'info') { S.info = t.dataset.info; go('info'); return; }
   if (t.dataset.info) { S.info = t.dataset.info; render(); return; }
   if (t.dataset.go) { go(t.dataset.go); return; }
+  if (t.dataset.shot) { S.gi = Number(t.dataset.shot) || 0; render(); return; }
+  if (t.dataset.flip) {
+    const p = S.products.find((x) => x.id === t.dataset.flip);
+    if (p && hasBack(p)) { S.flip = S.flip || {}; S.flip[p.id] = !S.flip[p.id]; render(); }
+    else if (p) { openProduct(p.id); }
+    return;
+  }
   if (t.dataset.open) { openProduct(t.dataset.open); return; }
   if (t.dataset.size) { S.size = t.dataset.size; render(); return; }
   if (t.dataset.add) { addToCart(t.dataset.add, S.size); return; }

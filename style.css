@@ -254,3 +254,36 @@
   .oten-tiles { gap: 2px; }
   .oten-tile { aspect-ratio: 4 / 5; }
 }
+
+/* product gallery: several photos per piece */
+.oten-pdp-media { display: flex; flex-direction: column; min-width: 0; }
+.oten-shots { display: flex; gap: 6px; padding: 10px 12px 0; overflow-x: auto; scrollbar-width: none; }
+.oten-shots::-webkit-scrollbar { display: none; }
+.oten-shot { width: 58px; height: 76px; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--line); background: var(--sand); padding: 0; }
+.oten-shot.on { border-color: var(--ink); border-width: 2px; }
+.oten-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* الشماعة: pieces hanging side by side, partly overlapping */
+.oten-hanger-sec { max-width: 1100px; margin: 0 auto; padding: 34px 0 4px; }
+.oten-hanger-sec .oten-sec-head { padding: 0 16px; }
+.oten-hanger-hint { font-size: 10.5px; color: var(--muted); letter-spacing: 0.04em; }
+.oten-hanger { display: flex; overflow-x: auto; padding: 28px 16px 12px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.oten-hanger::-webkit-scrollbar { display: none; }
+.oten-hang { position: relative; flex: 0 0 auto; width: 118px; margin-inline-start: -30px; padding: 0 0 6px; background: none; scroll-snap-align: start; text-align: center; z-index: calc(40 - var(--i)); }
+.oten-hang:first-child { margin-inline-start: 0; }
+.oten-hang-rail { position: absolute; top: -22px; left: 0; right: -30px; height: 1px; background: var(--line); }
+.oten-hang-hook { position: absolute; top: -22px; left: 50%; width: 10px; height: 22px; margin-left: -5px; border: 1px solid #b9b6b0; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.oten-hang-img { display: block; width: 118px; height: 157px; overflow: hidden; background: var(--sand); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.09); transform: rotate(calc((var(--i) - 2) * 0.55deg)); }
+.oten-hang-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease; }
+.oten-hang:hover .oten-hang-img img { transform: scale(1.04); }
+.oten-hang-name { display: block; font-size: 9.5px; color: var(--muted); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oten-hang-tag { position: absolute; top: 6px; inset-inline-end: 8px; z-index: 2; font-size: 8.5px; letter-spacing: 0.08em; background: rgba(11, 11, 11, 0.72); color: #fff; padding: 2px 6px; border-radius: 10px; }
+.oten-hang.flipped .oten-hang-tag { background: #fff; color: var(--ink); }
+@media (min-width: 760px) {
+  .oten-hang { width: 152px; margin-inline-start: -34px; }
+  .oten-hang-img { width: 152px; height: 202px; }
+}
+@media (min-width: 760px) {
+  .oten-shots { padding: 10px 4px 0; }
+  .oten-shot { width: 62px; height: 82px; }
+}
