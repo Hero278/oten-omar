@@ -19,9 +19,9 @@ const FALLBACK_PRODUCTS = [
 
 const FALLBACK_CONTENT = {
   announce: 'شحن لكل المحافظات · الدفع عند الاستلام · استبدال خلال 14 يوم',
-  hero_eyebrow: 'مجموعة الشتاء',
-  hero_title: 'هدوء الشكل، راحة اللبس',
-  hero_sub: 'قطع أساسية بخامات كويسة وسعر عادل، تتلبس كل يوم.',
+  hero_eyebrow: 'شتاء 2026',
+  hero_title: 'هدوم كل يوم.',
+  hero_sub: 'قطع مختارة للرجال والنساء والأطفال. مقاسات كاملة، سعر مكتوب، وشحن لكل مصر.',
   hero_cta: 'اتفرج على المجموعة',
   ship_fee: '60',
   free_ship_over: '3000',
@@ -59,6 +59,14 @@ const photoOf = (p) => (/^https?:/i.test(String((p && p.photo) || '')) ? p.photo
 // Any image reference: a full uploaded URL or one of the preset keys.
 const imgOf = (ref) => (/^https?:/i.test(String(ref || '')) ? ref : (PHOTOS[ref] || PHOTOS.p1));
 const CATS = { women: 'نساء', men: 'رجال', kids_boys: 'أطفال ولادي', kids_girls: 'أطفال بناتي' };
+// One honest line per section, matching what is actually inside it.
+const CAT_DESC = {
+  new: 'آخر اللي وصل.',
+  men: 'جاكيتات، ترينجات، سويت شيرتات وهودي.',
+  women: 'بيجامات، روبات ودفايات شتوية.',
+  kids_boys: 'ترينجات ولادي.',
+  kids_girls: 'ترينجات بناتي.'
+};
 const catName = (c) => CATS[c] || CATS.women;
 const photosOf = (p) => ((p && p.photos && p.photos.length ? p.photos : [p && p.photo]).filter(Boolean));
 const hasBack = (p) => !!(p && p.back && photosOf(p).indexOf(p.back) >= 0);
@@ -162,7 +170,7 @@ function footer() {
 function card(p) {
   const off = p.available === false;
   return `<button class="oten-card${off ? ' soldout' : ''}" data-open="${p.id}">
-    <span class="oten-card-img"><img src="${photoOf(p)}" alt="${esc(p.name)}" loading="lazy">${p.tag ? '<em>' + esc(p.tag) + '</em>' : ''}${off ? '<i class="oten-out">غير متاح</i>' : ''}${offPct(p) ? '<b class="oten-off">-' + offPct(p) + '%</b>' : ''}</span>
+    <span class="oten-card-img"><img src="${photoOf(p)}" alt="${esc(p.name)}" loading="lazy">${p.tag ? '<em>' + esc(p.tag) + '</em>' : ''}${off ? '<i class="oten-out">خلص</i>' : ''}${offPct(p) ? '<b class="oten-off">-' + offPct(p) + '%</b>' : ''}</span>
     <span class="oten-card-name">${esc(p.name)}</span>
     <span class="oten-card-price">${money(p.price)} ج.م${p.old && p.old > p.price ? '<s>' + money(p.old) + ' ج.م</s>' : ''}</span>
   </button>`;
@@ -171,49 +179,21 @@ function card(p) {
 const firstPhoto = (cat) => { const p = S.products.find((x) => x.cat === cat); return p ? photoOf(p) : PHOTOS.p1; };
 
 function homeView() {
-  const news = S.products.slice(0, 4);
-  const tile = (go, label, sub, img) => `<button class="oten-cat" data-go="${go}">
-      <img src="${img}" alt="${esc(label)}" loading="lazy">
-      <span class="oten-cat-txt"><b>${esc(label)}</b><em>${esc(sub)}</em></span>
-    </button>`;
-  return `<main>
+  const rows = [
+    ['men', 'رجال', 'جاكيتات، ترينجات، سويت شيرتات'],
+    ['women', 'نساء', 'بيجامات، روبات، دفايات'],
+    ['kids_boys', 'أطفال', 'ترينجات ولادي']
+  ].map(([g, nm, ds]) => `<li><button data-go="${g}"><span class="oten-cat-nm">${nm}</span><span class="oten-cat-ds">${ds}</span></button></li>`).join('');
+  return `<main class="oten-landing">
     <section class="oten-hero">
-      <img src="${HERO}" alt="مجموعة أوتن">
+      <img src="${HERO}" alt="أوتن عمر">
       <div class="oten-hero-txt">
         <p class="oten-eyebrow">${esc(S.content.hero_eyebrow)}</p>
         <h1>${esc(S.content.hero_title)}</h1>
         <p class="oten-hero-sub">${esc(S.content.hero_sub)}</p>
-        <button class="oten-btn oten-btn-light" data-go="new">${esc(S.content.hero_cta)}</button>
+        <ul class="oten-ways">${rows}</ul>
+        <p class="oten-service">شحن ${money(shipFee())} ج.م لكل المحافظات · مجاني فوق ${money(freeOver())} · الدفع عند الاستلام</p>
       </div>
-    </section>
-
-    ${hangerStrip()}
-
-    <section class="oten-sec oten-cats">
-      ${tile('men', 'رجال', 'المجموعة كاملة', firstPhoto('men'))}
-      ${tile('women', 'نساء', 'المجموعة كاملة', firstPhoto('women'))}
-      ${tile('kids_boys', 'أطفال', 'ولادي وبناتي', firstPhoto('kids_boys') || firstPhoto('kids_girls'))}
-    </section>
-
-    <section class="oten-sec">
-      <div class="oten-sec-head"><h2>وصل حديثًا</h2><button data-go="new">شوف الكل</button></div>
-      <div class="oten-grid">${news.map(card).join('')}</div>
-    </section>
-
-    <section class="oten-editorial">
-      <img src="${PHOTOS.p3}" alt="">
-      <div>
-        <p class="oten-eyebrow">عن أوتن</p>
-        <h2>لبس يومي بيتلبس بجد</h2>
-        <p>${esc(S.content.about_text)}</p>
-        <button class="oten-btn" data-go="info" data-info="about">اعرف أكتر</button>
-      </div>
-    </section>
-
-    <section class="oten-strip">
-      <div><b>شحن لكل المحافظات</b><span>٢–٤ أيام عمل</span></div>
-      <div><b>الدفع عند الاستلام</b><span>أو تحويل محفظة</span></div>
-      <div><b>استبدال ${retDays()} يوم</b><span>لو المقاس مش مظبوط</span></div>
     </section>
   </main>`;
 }
@@ -228,9 +208,9 @@ function listView() {
     <div class="oten-crumb"><button data-go="home">الرئيسية</button><span>/</span><b>${title}</b></div>
     <header class="oten-cathead">
       <h1>${title}</h1>
-      <p>${items.length} قطعة</p>
+      <p>${esc(CAT_DESC[S.view] || '')}</p>
     </header>
-    <nav class="oten-catnav">${CAT_LINKS.map(([g, label]) => `<button class="${S.view === g ? 'on' : ''}" data-go="${g}">${label}</button>`).join('')}</nav>
+    <nav class="oten-catnav">${CAT_LINKS.map(([g, label]) => `<button class="${S.view === g ? 'on' : ''}" data-go="${g}">${label}</button>`).join('')}<span style="margin-inline-start:auto;color:var(--muted)">${items.length} قطعة</span></nav>
     <div class="oten-grid oten-grid-4">${items.map(card).join('')}</div>
     ${items.length ? '' : '<p class="oten-empty">مفيش قطع في القسم ده دلوقتي.</p>'}
   </main>`;
@@ -258,7 +238,7 @@ function productView() {
         ${p.sizes.map((s) => `<button class="oten-size${s === S.size && !out ? ' on' : ''}" data-size="${esc(s)}"${out ? ' disabled' : ''}>${esc(s)}</button>`).join('')}
       </div></div>` : ''}
       ${out
-        ? '<p class="oten-out-note">القطعة دي خلصت دلوقتي. كلمنا على واتساب لو عايز تعرف ميعاد نزولها تاني.</p><button class="oten-btn oten-btn-full" disabled>غير متاح</button>'
+        ? '<p class="oten-out-note">القطعة دي خلصت دلوقتي. كلمنا على واتساب لو عايز تعرف ميعاد نزولها تاني.</p><button class="oten-btn oten-btn-full" disabled>خلص من المخزن</button>'
         : `<button class="oten-btn oten-btn-full" data-add="${p.id}">أضف للحقيبة</button>`}
       <div class="oten-pdp-notes">
         <p><b>الشحن</b> ${esc(S.content.shipping_text)}</p>
@@ -313,7 +293,7 @@ function cartView() {
   return `<main class="oten-sec oten-cart">
     <div class="oten-crumb"><button data-go="home">الرئيسية</button><span>/</span><b>الحقيبة</b></div>
     <h1 class="oten-page-title">الحقيبة (${count()})</h1>
-    ${ls.length ? '' : '<div class="oten-empty"><p>الحقيبة فاضية.</p><button class="oten-btn" data-go="new">اتفرج على المجموعة</button></div>'}
+    ${ls.length ? '' : '<div class="oten-empty"><p>الحقيبة فاضية.</p><button class="oten-btn oten-btn-ghost" data-go="new">اختار من الجديد</button></div>'}
     ${ls.map((l, i) => `<div class="oten-line">
       <img src="${photoOf(l.product)}" alt="${esc(l.product.name)}">
       <div class="oten-line-mid">
